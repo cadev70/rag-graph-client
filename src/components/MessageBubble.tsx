@@ -26,10 +26,8 @@ export const MessageBubble = memo(function MessageBubble({ message }: MessageBub
     <div className={cn('flex px-4 py-2', isUser ? 'justify-end' : 'justify-start')}>
       <div
         className={cn(
-          'relative max-w-[80%] group',
-          isUser
-            ? 'rounded-lg bg-primary text-primary-foreground px-4 py-3'
-            : 'rounded-lg bg-secondary px-4 py-3',
+          'relative max-w-[80%] group rounded-lg bg-secondary px-4 py-3',
+          isUser && 'border-2 border-primary',
         )}
       >
         {isUser ? (
@@ -56,7 +54,7 @@ export const MessageBubble = memo(function MessageBubble({ message }: MessageBub
           <Button
             variant="ghost"
             size="icon"
-            className="h-5 w-5 opacity-0 group-hover:opacity-100 shrink-0"
+            className="h-5 w-5 shrink-0"
             onClick={handleCopy}
             aria-label="Copy message"
           >

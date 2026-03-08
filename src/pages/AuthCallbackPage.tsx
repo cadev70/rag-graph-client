@@ -36,12 +36,14 @@ export function AuthCallbackPage() {
           const res = await sessionAPI.list(claims.sub)
           const sessions = res.items.map(s => ({
             session_id: s.session_id,
-            display_name: `Chat ${new Date(s.created_at).toLocaleDateString()}`,
+            display_name: s.title ?? `Chat ${new Date(s.created_at).toLocaleDateString()}`,
             created_at: s.created_at,
             expires_at: s.expires_at,
             expired: new Date(s.expires_at) < new Date(),
           }))
-          useSessionStore.getState().hydrate(sessions)
+          const store = useSessionStore.getState()
+          store.hydrate(sessions)
+          if (sessions.length > 0) store.setActive(sessions[0]!.session_id)
         } catch {
           // non-fatal — user starts with empty session list
         }

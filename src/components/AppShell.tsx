@@ -1,11 +1,34 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Outlet } from 'react-router-dom'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { NavBar } from './NavBar'
 import { SessionPanel } from './SessionPanel'
+import { useAuthStore } from '@/stores/authStore'
+import { useSessionStore } from '@/stores/sessionStore'
+import { sessionAPI } from '@/api/sessionAPI'
 
 export function AppShell() {
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const claims = useAuthStore(s => s.claims)
+  const { hydrate, setActive } = useSessionStore()
+  const sessions = useSessionStore(s => s.sessions)
+
+  useEffect(() => {
+    if (!claims || sessions.length > 0) return
+    sessionAPI.list(claims.sub)
+      .then(res => {
+        const metas = res.items.map(s => ({
+          session_id: s.session_id,
+          display_name: s.title ?? `Chat ${new Date(s.created_at).toLocaleDateString()}`,
+          created_at: s.created_at,
+          expires_at: s.expires_at,
+          expired: new Date(s.expires_at) < new Date(),
+        }))
+        hydrate(metas)
+        if (metas.length > 0) setActive(metas[0]!.session_id)
+      })
+      .catch(() => {})
+  }, [])
 
   return (
     <div className="flex h-screen flex-col">

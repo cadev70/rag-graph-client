@@ -10,7 +10,9 @@ export function LoginPage() {
   return (
     <div className="flex h-screen flex-col items-center justify-center gap-6 bg-background">
       <div className="text-center space-y-2">
-        <h1 className="text-2xl font-bold">RAG Agent</h1>
+        <h1 className="text-2xl font-bold">
+          RAG Agent
+        </h1>
         <p className="text-sm text-muted-foreground">Sign in to start chatting with your documents</p>
       </div>
 

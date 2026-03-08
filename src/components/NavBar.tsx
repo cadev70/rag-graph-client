@@ -1,10 +1,11 @@
 import { NavLink } from 'react-router-dom'
-import { LogOut, MessageSquare, FileText, Menu } from 'lucide-react'
+import { LogOut, MessageSquare, FileText, Menu, Sun, Moon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { useAuthStore } from '@/stores/authStore'
 import { useSessionStore } from '@/stores/sessionStore'
 import { useHistoryStore } from '@/stores/historyStore'
+import { useTheme } from '@/hooks/useTheme'
 import { cn } from '@/lib/utils'
 
 interface NavBarProps {
@@ -16,6 +17,7 @@ export function NavBar({ onMenuClick }: NavBarProps) {
   const clearToken = useAuthStore(s => s.clearToken)
   const clearSessions = useSessionStore(s => s.clearAll)
   const clearHistory = useHistoryStore(s => s.clearAll)
+  const { theme, toggle } = useTheme()
 
   function handleSignOut() {
     clearToken()
@@ -38,7 +40,9 @@ export function NavBar({ onMenuClick }: NavBarProps) {
         </Button>
       )}
 
-      <span className="font-semibold text-sm mr-2 hidden sm:block">RAG Agent</span>
+      <span className="font-semibold text-sm mr-2 hidden sm:block">
+        RAG Agent
+      </span>
 
       <nav className="flex gap-1">
         <NavLink
@@ -72,7 +76,7 @@ export function NavBar({ onMenuClick }: NavBarProps) {
         </NavLink>
       </nav>
 
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ml-auto flex items-center gap-1">
         {claims && (
           <div className="hidden sm:flex items-center gap-2 text-sm text-muted-foreground">
             <span className="max-w-[160px] truncate">{claims.sub}</span>
@@ -81,6 +85,9 @@ export function NavBar({ onMenuClick }: NavBarProps) {
             </Badge>
           </div>
         )}
+        <Button variant="ghost" size="icon" onClick={toggle} aria-label="Toggle theme">
+          {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+        </Button>
         <Button variant="ghost" size="icon" onClick={handleSignOut} aria-label="Sign out">
           <LogOut className="h-4 w-4" />
         </Button>

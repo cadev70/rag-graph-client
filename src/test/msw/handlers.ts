@@ -18,6 +18,7 @@ export const handlers = [
       session_id: 'sess-001',
       created_at: new Date().toISOString(),
       expires_at: new Date(Date.now() + 3600_000).toISOString(),
+      title: null,
     }, { status: 201 })
   }),
 
@@ -28,6 +29,7 @@ export const handlers = [
           session_id: 'sess-001',
           created_at: new Date().toISOString(),
           expires_at: new Date(Date.now() + 3600_000).toISOString(),
+          title: 'hi x 3',
         },
       ],
     })
@@ -38,6 +40,7 @@ export const handlers = [
       session_id: params['id'],
       created_at: new Date().toISOString(),
       expires_at: new Date(Date.now() + 3600_000).toISOString(),
+      title: null,
     })
   }),
 

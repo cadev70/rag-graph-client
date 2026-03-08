@@ -18,6 +18,7 @@ export interface SessionResponse {
   session_id: string
   created_at: string  // ISO 8601
   expires_at: string  // ISO 8601
+  title: string | null
 }
 
 export interface SessionListResponse {

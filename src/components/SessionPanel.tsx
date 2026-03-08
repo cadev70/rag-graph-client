@@ -33,13 +33,22 @@ export function SessionPanel({ onSessionSelect }: SessionPanelProps) {
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [confirmId, setConfirmId] = useState<string | null>(null)
 
+  function ttlBadge(session: SessionMeta) {
+    if (session.expired) return <Badge variant="destructive" className="text-[10px]">Expired</Badge>
+    const minsLeft = differenceInMinutes(new Date(session.expires_at), new Date())
+    if (minsLeft <= 5) {
+      return <Badge variant="destructive" className="text-[10px]">~{minsLeft}m</Badge>
+    }
+    return null
+  }
+
   async function handleNewSession() {
     setCreating(true)
     try {
       const res = await sessionAPI.create()
       const meta: SessionMeta = {
         session_id: res.session_id,
-        display_name: `Chat ${new Date(res.created_at).toLocaleDateString()}`,
+        display_name: res.title ?? `Chat ${new Date(res.created_at).toLocaleDateString()}`,
         created_at: res.created_at,
         expires_at: res.expires_at,
         expired: false,
@@ -66,15 +75,6 @@ export function SessionPanel({ onSessionSelect }: SessionPanelProps) {
       setDeletingId(null)
       setConfirmId(null)
     }
-  }
-
-  function ttlBadge(session: SessionMeta) {
-    if (session.expired) return <Badge variant="destructive" className="text-[10px]">Expired</Badge>
-    const minsLeft = differenceInMinutes(new Date(session.expires_at), new Date())
-    if (minsLeft <= 5) {
-      return <Badge variant="destructive" className="text-[10px]">~{minsLeft}m</Badge>
-    }
-    return null
   }
 
   return (
