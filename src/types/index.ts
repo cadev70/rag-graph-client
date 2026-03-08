@@ -1,0 +1,134 @@
+// ─── Auth ────────────────────────────────────────────────────────────────────
+
+export interface UserClaims {
+  sub: string        // email
+  role: 'admin' | 'user'
+  exp: number        // Unix timestamp (seconds)
+}
+
+export interface TokenResponse {
+  access_token: string
+  token_type: string
+  expires_in: number
+}
+
+// ─── Sessions ────────────────────────────────────────────────────────────────
+
+export interface SessionResponse {
+  session_id: string
+  created_at: string  // ISO 8601
+  expires_at: string  // ISO 8601
+}
+
+export interface SessionListResponse {
+  items: SessionResponse[]
+}
+
+export interface SessionMeta {
+  session_id: string
+  display_name: string
+  created_at: string  // ISO 8601
+  expires_at: string  // ISO 8601
+  expired: boolean
+}
+
+export interface MessageResponse {
+  role: 'human' | 'assistant'
+  content: string
+}
+
+export interface SessionMessagesResponse {
+  session_id: string
+  messages: MessageResponse[]
+}
+
+// ─── Messages / History ──────────────────────────────────────────────────────
+
+export interface SourceRef {
+  doc_id: string
+  filename: string
+  chunk_index: number
+  score: number
+}
+
+export interface Message {
+  id: string
+  role: 'user' | 'assistant'
+  content: string       // raw Markdown text
+  grounded?: boolean
+  sources?: SourceRef[]
+  timestamp?: string    // ISO 8601 — absent for server-hydrated history
+}
+
+// ─── SSE Events ──────────────────────────────────────────────────────────────
+
+export type ThinkingEvent = { type: 'thinking'; step: string; detail: string }
+export type TokenEvent    = { type: 'token';    token: string }
+export type DoneEvent     = { type: 'done';     answer: string; grounded: boolean; sources: SourceRef[] }
+export type ErrorEvent    = { type: 'error';    detail: string }
+export type SSEEvent = ThinkingEvent | TokenEvent | DoneEvent | ErrorEvent
+
+// ─── Agent ───────────────────────────────────────────────────────────────────
+
+export interface ChatRequest {
+  session_id: string
+  query: string
+}
+
+export interface AgentResponse {
+  answer: string
+  grounded: boolean
+  sources: SourceRef[]
+}
+
+// ─── Documents ───────────────────────────────────────────────────────────────
+
+export interface IngestResponse {
+  doc_id: string
+  filename: string
+  chunk_count: number
+  status: 'created' | 'already_indexed'
+}
+
+export interface DocumentRecord {
+  doc_id: string
+  filename: string
+  format: string
+  storage_path: string
+  ingested_at: string
+  chunk_count: number
+}
+
+export interface DocumentListResponse {
+  items: DocumentRecord[]
+  page: number
+  page_size: number
+}
+
+export interface BulkReingestResponse {
+  total: number
+  succeeded: number
+  failed: number
+  errors: string[]
+}
+
+// ─── API Errors ──────────────────────────────────────────────────────────────
+
+export interface ApiError {
+  status: number
+  code: string | null
+  detail: string
+}
+
+export function isApiError(err: unknown): err is ApiError {
+  return (
+    typeof err === 'object' &&
+    err !== null &&
+    'status' in err &&
+    'detail' in err
+  )
+}
+
+// ─── Stream State ────────────────────────────────────────────────────────────
+
+export type StreamStatus = 'idle' | 'thinking' | 'streaming' | 'retrying' | 'done' | 'error'

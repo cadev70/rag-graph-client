@@ -1,0 +1,34 @@
+import { apiClient } from './apiClient'
+import type { IngestResponse, DocumentRecord, DocumentListResponse, BulkReingestResponse } from '@/types'
+
+export const documentsAPI = {
+  ingest(file: File, force = false): Promise<IngestResponse> {
+    const form = new FormData()
+    form.append('file', file)
+    if (force) form.append('force', 'true')
+    return apiClient.postForm<IngestResponse>('/documents/ingest', form)
+  },
+
+  list(page = 1, pageSize = 20): Promise<DocumentListResponse> {
+    return apiClient.get<DocumentListResponse>(
+      `/documents?page=${page}&page_size=${pageSize}`,
+    )
+  },
+
+  get(docId: string): Promise<DocumentRecord> {
+    return apiClient.get<DocumentRecord>(`/documents/${docId}`)
+  },
+
+  delete(docId: string): Promise<void> {
+    return apiClient.delete(`/documents/${docId}`)
+  },
+
+  reingest(docId: string): Promise<IngestResponse> {
+    return apiClient.post<IngestResponse>(`/documents/${docId}/reingest`, {})
+  },
+
+  bulkReingest(batchSize?: number): Promise<BulkReingestResponse> {
+    const body = batchSize !== undefined ? { batch_size: batchSize } : {}
+    return apiClient.post<BulkReingestResponse>('/documents/reingest/bulk', body)
+  },
+}

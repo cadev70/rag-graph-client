@@ -1,0 +1,133 @@
+import { useEffect, useRef, useCallback } from 'react'
+import { MessageSquare } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import { toast } from 'sonner'
+import { MessageBubble } from './MessageBubble'
+import { StreamingMessage } from './StreamingMessage'
+import { ThinkingIndicator } from './ThinkingIndicator'
+import { MessageInput } from './MessageInput'
+import { useSSEStream } from '@/hooks/useSSEStream'
+import { useSessionStore } from '@/stores/sessionStore'
+import { useHistoryStore } from '@/stores/historyStore'
+import { sessionAPI } from '@/api/sessionAPI'
+import type { Message } from '@/types'
+
+const NO_MESSAGES: Message[] = []
+
+export function ChatPanel() {
+  const activeSessionId = useSessionStore(s => s.activeSessionId)
+  const sessions = useSessionStore(s => s.sessions)
+  const history = useHistoryStore(s => (activeSessionId && s.histories[activeSessionId]) || NO_MESSAGES)
+  const appendMessage = useHistoryStore(s => s.appendMessage)
+  const setHistory = useHistoryStore(s => s.setHistory)
+  const stream = useSSEStream()
+  const bottomRef = useRef<HTMLDivElement>(null)
+
+  const activeSession = sessions.find(s => s.session_id === activeSessionId)
+  const sessionExpired = activeSession?.expired ?? false
+
+  const fetchMessages = useCallback((sessionId: string) => {
+    let cancelled = false
+    sessionAPI.getMessages(sessionId)
+      .then(res => {
+        if (cancelled) return
+        const messages = res.messages.map(m => ({
+          id: crypto.randomUUID(),
+          role: m.role === 'human' ? 'user' as const : 'assistant' as const,
+          content: m.content,
+        }))
+        setHistory(sessionId, messages)
+      })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [setHistory])
+
+  useEffect(() => {
+    if (!activeSessionId) return
+    return fetchMessages(activeSessionId)
+  }, [activeSessionId, fetchMessages])
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [history.length, stream.status])
+
+  function handleSend(query: string) {
+    if (!activeSessionId || sessionExpired) return
+
+    // Persist user message immediately
+    appendMessage(activeSessionId, {
+      id: crypto.randomUUID(),
+      role: 'user',
+      content: query,
+      timestamp: new Date().toISOString(),
+    })
+
+    stream.startStream(activeSessionId, query)
+  }
+
+  if (!activeSessionId) {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 text-muted-foreground">
+        <MessageSquare className="h-12 w-12 opacity-30" />
+        <p className="text-sm">Select or create a session to start chatting.</p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex flex-1 flex-col overflow-hidden">
+      <ScrollArea className="flex-1 py-2">
+        {history.length === 0 && stream.status === 'idle' && (
+          <div className="flex h-full items-center justify-center text-sm text-muted-foreground p-8 text-center">
+            Start the conversation below.
+          </div>
+        )}
+
+        {history.map(msg => (
+          <MessageBubble key={msg.id} message={msg} />
+        ))}
+
+        <div className="px-4 py-1">
+          <ThinkingIndicator
+            status={stream.status}
+            thinkingDetail={stream.thinkingDetail}
+            retryCount={stream.retryCount}
+          />
+        </div>
+
+        <StreamingMessage content={stream.partialContent} status={stream.status} />
+
+        {stream.status === 'error' && (
+          <div className="px-4 py-2 text-sm text-destructive flex items-center gap-2">
+            <span>{stream.error}</span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                // Retry with last user message from history
+                const lastUser = [...history].reverse().find(m => m.role === 'user')
+                if (lastUser && activeSessionId) {
+                  stream.startStream(activeSessionId, lastUser.content)
+                } else {
+                  toast.error('Nothing to retry')
+                }
+              }}
+            >
+              Retry
+            </Button>
+          </div>
+        )}
+
+        <div ref={bottomRef} />
+      </ScrollArea>
+
+      <MessageInput
+        status={stream.status}
+        sessionExpired={sessionExpired}
+        onSend={handleSend}
+        onStop={stream.stopStream}
+      />
+    </div>
+  )
+}
