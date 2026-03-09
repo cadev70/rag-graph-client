@@ -1,6 +1,6 @@
 import { fetchEventSource } from '@microsoft/fetch-event-source'
 import { useAuthStore } from '@/stores/authStore'
-import { handle401 } from '@/api/authInterceptor'
+import { handle401, handleTokenRefresh } from '@/api/authInterceptor'
 import type { ChatRequest, AgentResponse, ThinkingEvent, TokenEvent, DoneEvent, ErrorEvent } from '@/types'
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000/v1'
@@ -28,6 +28,7 @@ export const agentAPI = {
       if (res.status === 401) handle401()
       throw { status: res.status, code: body.code ?? null, detail: body.detail ?? res.statusText }
     }
+    handleTokenRefresh(res)
     return res.json() as Promise<AgentResponse>
   },
 
@@ -47,6 +48,14 @@ export const agentAPI = {
       body: JSON.stringify(req),
       signal,
       openWhenHidden: false,
+
+      async onopen(res) {
+        handleTokenRefresh(res)
+        if (!res.ok) {
+          if (res.status === 401) handle401()
+          throw { status: res.status, code: null, detail: res.statusText }
+        }
+      },
 
       onmessage(ev) {
         if (!ev.data) return
