@@ -36,6 +36,7 @@ export interface SessionMeta {
 export interface MessageResponse {
   role: 'human' | 'assistant'
   content: string
+  timestamp: string | null
 }
 
 export interface SessionMessagesResponse {
@@ -58,7 +59,7 @@ export interface Message {
   content: string       // raw Markdown text
   grounded?: boolean
   sources?: SourceRef[]
-  timestamp?: string    // ISO 8601 — absent for server-hydrated history
+  timestamp?: string    // ISO 8601
 }
 
 // ─── SSE Events ──────────────────────────────────────────────────────────────

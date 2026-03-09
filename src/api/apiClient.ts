@@ -1,4 +1,5 @@
 import { useAuthStore } from '@/stores/authStore'
+import { handle401 } from '@/api/authInterceptor'
 import type { ApiError } from '@/types'
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000/v1'
@@ -33,7 +34,9 @@ async function request<T>(path: string, init: RequestInit): Promise<T> {
     },
   })
   if (!res.ok) {
-    throw await parseError(res)
+    const err = await parseError(res)
+    if (res.status === 401) handle401()
+    throw err
   }
   if (res.status === 204) return undefined as T
   return res.json() as Promise<T>
@@ -66,5 +69,9 @@ export const apiClient = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     })
+  },
+
+  putForm<T>(path: string, form: FormData): Promise<T> {
+    return request<T>(path, { method: 'PUT', body: form })
   },
 }

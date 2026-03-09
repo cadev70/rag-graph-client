@@ -6,7 +6,7 @@ export const documentsAPI = {
     const form = new FormData()
     form.append('file', file)
     if (force) form.append('force', 'true')
-    return apiClient.postForm<IngestResponse>('/documents/ingest', form)
+    return apiClient.postForm<IngestResponse>('/documents', form)
   },
 
   list(page = 1, pageSize = 20): Promise<DocumentListResponse> {
@@ -19,6 +19,12 @@ export const documentsAPI = {
     return apiClient.get<DocumentRecord>(`/documents/${docId}`)
   },
 
+  update(docId: string, file: File): Promise<IngestResponse> {
+    const form = new FormData()
+    form.append('file', file)
+    return apiClient.putForm<IngestResponse>(`/documents/${docId}`, form)
+  },
+
   delete(docId: string): Promise<void> {
     return apiClient.delete(`/documents/${docId}`)
   },
@@ -29,6 +35,6 @@ export const documentsAPI = {
 
   bulkReingest(batchSize?: number): Promise<BulkReingestResponse> {
     const body = batchSize !== undefined ? { batch_size: batchSize } : {}
-    return apiClient.post<BulkReingestResponse>('/documents/reingest/bulk', body)
+    return apiClient.post<BulkReingestResponse>('/documents/bulk-reingest', body)
   },
 }

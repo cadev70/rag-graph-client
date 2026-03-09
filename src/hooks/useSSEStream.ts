@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { agentAPI } from '@/api/agentAPI'
-import { useAuthStore } from '@/stores/authStore'
+import { handle401 } from '@/api/authInterceptor'
 import { useHistoryStore } from '@/stores/historyStore'
 import type { DoneEvent, StreamStatus } from '@/types'
 
@@ -89,7 +89,7 @@ export function useSSEStream(): UseSSEStreamResult {
               const message = {
                 id: crypto.randomUUID(),
                 role: 'assistant' as const,
-                content: ev.answer,
+                content: ev.answer || tokenBufferRef.current,
                 grounded: ev.grounded,
                 sources: ev.sources,
                 timestamp: new Date().toISOString(),
@@ -124,8 +124,7 @@ export function useSSEStream(): UseSSEStreamResult {
 
         // 401 → auth redirect (no retry)
         if (typeof err === 'object' && err !== null && 'status' in err && (err as { status: number }).status === 401) {
-          useAuthStore.getState().clearToken()
-          setState(prev => ({ ...prev, status: 'error', error: 'Session expired. Please sign in again.' }))
+          handle401()
           return
         }
 

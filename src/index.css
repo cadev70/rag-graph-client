@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@plugin "@tailwindcss/typography";
 
 /* ── Cobalt Blue palette (replaces all Tailwind default colors) ───────────── */
 @theme {
