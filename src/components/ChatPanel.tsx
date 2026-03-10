@@ -1,4 +1,4 @@
-import { useEffect, useRef, useCallback } from 'react'
+import { useEffect, useRef, useCallback, useState } from 'react'
 import { MessageSquare } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -7,7 +7,9 @@ import { MessageBubble } from './MessageBubble'
 import { StreamingMessage } from './StreamingMessage'
 import { ThinkingIndicator } from './ThinkingIndicator'
 import { MessageInput } from './MessageInput'
+import { ComposeBar } from './ComposeBar'
 import { useSSEStream } from '@/hooks/useSSEStream'
+import { useMessageSelection } from '@/hooks/useMessageSelection'
 import { useSessionStore } from '@/stores/sessionStore'
 import { useHistoryStore } from '@/stores/historyStore'
 import { sessionAPI } from '@/api/sessionAPI'
@@ -23,6 +25,21 @@ export function ChatPanel() {
   const setHistory = useHistoryStore(s => s.setHistory)
   const stream = useSSEStream()
   const bottomRef = useRef<HTMLDivElement>(null)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
+
+  // Lifted textarea value (controlled input)
+  const [inputValue, setInputValue] = useState('')
+
+  // Selection state
+  const {
+    selectionMode,
+    selectedIds,
+    toggleSelectionMode,
+    toggleMessage,
+    clearSelection,
+    getSelectionIndex,
+    composeText,
+  } = useMessageSelection()
 
   const activeSession = sessions.find(s => s.session_id === activeSessionId)
   const sessionExpired = activeSession?.expired ?? false
@@ -55,15 +72,28 @@ export function ChatPanel() {
   function handleSend(query: string) {
     if (!activeSessionId || sessionExpired) return
 
-    // Persist user message immediately
     appendMessage(activeSessionId, {
       id: crypto.randomUUID(),
       role: 'user',
       content: query,
     })
 
+    clearSelection()
+    setInputValue('')
     stream.startStream(activeSessionId, query)
   }
+
+  function handleCompose() {
+    const composed = composeText(history)
+    if (!composed) return
+    setInputValue(prev => prev ? `${prev}\n\n${composed}` : composed)
+    clearSelection()
+    textareaRef.current?.focus()
+  }
+
+  const handleSelect = useCallback((id: string) => {
+    toggleMessage(id)
+  }, [toggleMessage])
 
   if (!activeSessionId) {
     return (
@@ -84,7 +114,13 @@ export function ChatPanel() {
         )}
 
         {history.map(msg => (
-          <MessageBubble key={msg.id} message={msg} />
+          <MessageBubble
+            key={msg.id}
+            message={msg}
+            selectionMode={selectionMode}
+            selectionIndex={getSelectionIndex(msg.id)}
+            onSelect={handleSelect}
+          />
         ))}
 
         <div className="px-4 py-1">
@@ -104,7 +140,6 @@ export function ChatPanel() {
               variant="outline"
               size="sm"
               onClick={() => {
-                // Retry with last user message from history
                 const lastUser = [...history].reverse().find(m => m.role === 'user')
                 if (lastUser && activeSessionId) {
                   stream.startStream(activeSessionId, lastUser.content)
@@ -121,11 +156,22 @@ export function ChatPanel() {
         <div ref={bottomRef} />
       </ScrollArea>
 
+      <ComposeBar
+        selectedCount={selectedIds.length}
+        onCompose={handleCompose}
+        onClear={clearSelection}
+      />
+
       <MessageInput
+        value={inputValue}
+        onValueChange={setInputValue}
         status={stream.status}
         sessionExpired={sessionExpired}
         onSend={handleSend}
         onStop={stream.stopStream}
+        selectionMode={selectionMode}
+        onToggleSelectionMode={toggleSelectionMode}
+        textareaRef={textareaRef}
       />
     </div>
   )

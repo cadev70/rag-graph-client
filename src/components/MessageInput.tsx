@@ -1,19 +1,34 @@
-import { useState, useRef, type KeyboardEvent } from 'react'
-import { Send, Square } from 'lucide-react'
+import { useRef, useEffect, type KeyboardEvent } from 'react'
+import { Send, Square, ListChecks } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import type { StreamStatus } from '@/types'
 
 interface MessageInputProps {
+  value: string
+  onValueChange: (value: string) => void
   status: StreamStatus
   sessionExpired: boolean
   onSend: (query: string) => void
   onStop: () => void
+  selectionMode: boolean
+  onToggleSelectionMode: () => void
+  textareaRef?: React.RefObject<HTMLTextAreaElement>
 }
 
-export function MessageInput({ status, sessionExpired, onSend, onStop }: MessageInputProps) {
-  const [value, setValue] = useState('')
-  const textareaRef = useRef<HTMLTextAreaElement>(null)
+export function MessageInput({
+  value,
+  onValueChange,
+  status,
+  sessionExpired,
+  onSend,
+  onStop,
+  selectionMode,
+  onToggleSelectionMode,
+  textareaRef: externalRef,
+}: MessageInputProps) {
+  const internalRef = useRef<HTMLTextAreaElement>(null)
+  const textareaRef = externalRef ?? internalRef
 
   const isStreaming = status === 'thinking' || status === 'streaming' || status === 'retrying'
   const disabled = isStreaming || sessionExpired
@@ -22,9 +37,6 @@ export function MessageInput({ status, sessionExpired, onSend, onStop }: Message
     const trimmed = value.trim()
     if (!trimmed || disabled) return
     onSend(trimmed)
-    setValue('')
-    // Reset textarea height
-    if (textareaRef.current) textareaRef.current.style.height = 'auto'
   }
 
   function handleKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
@@ -34,11 +46,18 @@ export function MessageInput({ status, sessionExpired, onSend, onStop }: Message
     }
   }
 
-  function handleInput() {
+  function resizeTextarea() {
     const el = textareaRef.current
     if (!el) return
     el.style.height = 'auto'
     el.style.height = `${Math.min(el.scrollHeight, 200)}px`
+  }
+
+  // Resize whenever value changes (covers both user input and programmatic injection)
+  useEffect(() => { resizeTextarea() }, [value])
+
+  function handleInput() {
+    resizeTextarea()
   }
 
   return (
@@ -55,7 +74,7 @@ export function MessageInput({ status, sessionExpired, onSend, onStop }: Message
         <textarea
           ref={textareaRef}
           value={value}
-          onChange={e => setValue(e.target.value)}
+          onChange={e => onValueChange(e.target.value)}
           onKeyDown={handleKeyDown}
           onInput={handleInput}
           disabled={disabled}
@@ -68,6 +87,21 @@ export function MessageInput({ status, sessionExpired, onSend, onStop }: Message
             'disabled:opacity-50',
           )}
         />
+
+        <Button
+          variant="ghost"
+          size="icon"
+          className={cn(
+            'h-8 w-8 shrink-0 rounded-full',
+            selectionMode && 'bg-primary/10 text-primary',
+          )}
+          onClick={onToggleSelectionMode}
+          aria-label="Toggle selection mode"
+          data-active={selectionMode ? 'true' : undefined}
+        >
+          <ListChecks className="h-4 w-4" />
+        </Button>
+
         {isStreaming ? (
           <Button
             variant="destructive"
