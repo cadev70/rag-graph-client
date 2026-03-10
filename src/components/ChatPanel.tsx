@@ -36,7 +36,6 @@ export function ChatPanel() {
           id: crypto.randomUUID(),
           role: m.role === 'human' ? 'user' as const : 'assistant' as const,
           content: m.content,
-          ...(m.timestamp ? { timestamp: m.timestamp } : {}),
         }))
         setHistory(sessionId, messages)
       })
@@ -61,7 +60,6 @@ export function ChatPanel() {
       id: crypto.randomUUID(),
       role: 'user',
       content: query,
-      timestamp: new Date().toISOString(),
     })
 
     stream.startStream(activeSessionId, query)

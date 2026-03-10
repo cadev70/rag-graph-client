@@ -92,7 +92,6 @@ export function useSSEStream(): UseSSEStreamResult {
                 content: ev.answer || tokenBufferRef.current,
                 grounded: ev.grounded,
                 sources: ev.sources,
-                timestamp: new Date().toISOString(),
               }
               useHistoryStore.getState().appendMessage(sessionId, message)
 

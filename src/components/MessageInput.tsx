@@ -42,13 +42,16 @@ export function MessageInput({ status, sessionExpired, onSend, onStop }: Message
   }
 
   return (
-    <div className="border-t bg-background p-3">
+    <div className="px-4 pb-4 pt-2 bg-background">
       {sessionExpired && (
         <p className="text-xs text-destructive mb-2 text-center">
           This session has expired. Create a new session to continue.
         </p>
       )}
-      <div className="flex items-end gap-2">
+      <div className={cn(
+        'flex items-center gap-2 rounded-2xl border bg-background px-4 py-3',
+        'focus-within:ring-1 focus-within:ring-ring',
+      )}>
         <textarea
           ref={textareaRef}
           value={value}
@@ -56,22 +59,20 @@ export function MessageInput({ status, sessionExpired, onSend, onStop }: Message
           onKeyDown={handleKeyDown}
           onInput={handleInput}
           disabled={disabled}
-          placeholder={sessionExpired ? 'Session expired' : 'Message… (Shift+Enter for newline)'}
+          placeholder={sessionExpired ? 'Session expired' : 'Ask anything'}
           rows={1}
           className={cn(
-            'flex-1 resize-none rounded-md border bg-background px-3 py-2',
-            'text-sm leading-relaxed min-h-[40px] max-h-[200px] outline-none',
+            'flex-1 resize-none bg-transparent',
+            'text-sm leading-relaxed min-h-[24px] max-h-[200px] outline-none',
             'placeholder:text-muted-foreground',
-            'focus:ring-1 focus:ring-ring',
             'disabled:opacity-50',
           )}
         />
-
         {isStreaming ? (
           <Button
             variant="destructive"
             size="icon"
-            className="h-10 w-10 shrink-0"
+            className="h-8 w-8 shrink-0 rounded-full"
             onClick={onStop}
             aria-label="Stop generation"
           >
@@ -80,7 +81,7 @@ export function MessageInput({ status, sessionExpired, onSend, onStop }: Message
         ) : (
           <Button
             size="icon"
-            className="h-10 w-10 shrink-0"
+            className="h-8 w-8 shrink-0 rounded-full"
             onClick={handleSend}
             disabled={!value.trim() || disabled}
             aria-label="Send message"
