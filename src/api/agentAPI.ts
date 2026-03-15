@@ -39,6 +39,9 @@ export const agentAPI = {
   ): Promise<void> {
     const token = useAuthStore.getState().token
 
+    const timeoutSignal = AbortSignal.timeout(5 * 60 * 1000) // 5 min — local LLMs can be slow
+    const combinedSignal = AbortSignal.any([signal, timeoutSignal])
+
     await fetchEventSource(`${BASE_URL}/agent/stream`, {
       method: 'POST',
       headers: {
@@ -46,8 +49,8 @@ export const agentAPI = {
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: JSON.stringify(req),
-      signal,
-      openWhenHidden: false,
+      signal: combinedSignal,
+      openWhenHidden: true,
 
       async onopen(res) {
         handleTokenRefresh(res)
