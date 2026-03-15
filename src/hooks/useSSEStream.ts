@@ -92,6 +92,9 @@ export function useSSEStream(): UseSSEStreamResult {
                 content: ev.answer || tokenBufferRef.current,
                 grounded: ev.grounded,
                 sources: ev.sources,
+                ...(ev.status === 'awaiting_confirmation' && ev.content
+                  ? { awaitingContent: ev.content }
+                  : {}),
               }
               useHistoryStore.getState().appendMessage(sessionId, message)
 

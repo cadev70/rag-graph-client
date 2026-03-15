@@ -93,6 +93,12 @@ export const MessageBubble = memo(function MessageBubble({
               {selectionIndex}
             </span>
           )}
+          {message.awaitingContent && (
+            <div className="mb-3 rounded-md border border-border bg-muted/30 px-3 py-2">
+              <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide mb-1.5">Revised content</p>
+              <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed">{message.awaitingContent}</pre>
+            </div>
+          )}
           <div className="text-sm [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5 [&_li]:my-0.5 [&_p]:mb-2 [&_p:last-child]:mb-0 [&_a]:underline [&_strong]:font-semibold [&_code]:font-mono [&_code]:text-xs [&_pre]:overflow-x-auto">
             <ReactMarkdown rehypePlugins={[rehypeHighlight]}>
               {message.content}

@@ -58,13 +58,14 @@ export interface Message {
   content: string       // raw Markdown text
   grounded?: boolean
   sources?: SourceRef[]
+  awaitingContent?: string  // document content pending user confirmation
 }
 
 // ─── SSE Events ──────────────────────────────────────────────────────────────
 
 export type ThinkingEvent = { type: 'thinking'; step: string; detail: string }
 export type TokenEvent    = { type: 'token';    token: string }
-export type DoneEvent     = { type: 'done';     answer: string; grounded: boolean; sources: SourceRef[] }
+export type DoneEvent     = { type: 'done';     answer: string; grounded: boolean; sources: SourceRef[]; status?: string; content?: string; filename?: string; chunk_count?: number; storage_path?: string }
 export type ErrorEvent    = { type: 'error';    detail: string }
 export type SSEEvent = ThinkingEvent | TokenEvent | DoneEvent | ErrorEvent
 
