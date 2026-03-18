@@ -1,4 +1,5 @@
 import { useEffect, useRef, useCallback, useState } from 'react'
+import type { RetrievalOptions } from '@/types'
 import { MessageSquare } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -29,6 +30,7 @@ export function ChatPanel() {
 
   // Lifted textarea value (controlled input)
   const [inputValue, setInputValue] = useState('')
+  const [lastOptions, setLastOptions] = useState<RetrievalOptions>({})
 
   // Selection state
   const {
@@ -69,9 +71,10 @@ export function ChatPanel() {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [history.length, stream.status])
 
-  function handleSend(query: string) {
+  function handleSend(query: string, options: RetrievalOptions) {
     if (!activeSessionId || sessionExpired) return
 
+    setLastOptions(options)
     appendMessage(activeSessionId, {
       id: crypto.randomUUID(),
       role: 'user',
@@ -80,7 +83,7 @@ export function ChatPanel() {
 
     clearSelection()
     setInputValue('')
-    stream.startStream(activeSessionId, query)
+    stream.startStream(activeSessionId, query, options)
   }
 
   function handleCompose() {
@@ -142,7 +145,7 @@ export function ChatPanel() {
               onClick={() => {
                 const lastUser = [...history].reverse().find(m => m.role === 'user')
                 if (lastUser && activeSessionId) {
-                  stream.startStream(activeSessionId, lastUser.content)
+                  stream.startStream(activeSessionId, lastUser.content, lastOptions)
                 } else {
                   toast.error('Nothing to retry')
                 }

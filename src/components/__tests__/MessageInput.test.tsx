@@ -3,6 +3,10 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MessageInput } from '../MessageInput'
 
+vi.mock('@/hooks/useAvailableTags', () => ({
+  useAvailableTags: () => ({ availableTags: [], loading: false, fetchError: false }),
+}))
+
 const baseProps = {
   value: '',
   onValueChange: vi.fn(),
@@ -27,11 +31,11 @@ describe('MessageInput — controlled value', () => {
     expect(onValueChange).toHaveBeenCalled()
   })
 
-  it('calls onSend with the current value when Enter is pressed', async () => {
+  it('calls onSend with the current value and empty options when Enter is pressed', async () => {
     const onSend = vi.fn()
     render(<MessageInput {...baseProps} value="send me" onSend={onSend} />)
     await userEvent.type(screen.getByRole('textbox'), '{Enter}')
-    expect(onSend).toHaveBeenCalledWith('send me')
+    expect(onSend).toHaveBeenCalledWith('send me', {})
   })
 
   it('does not call onSend when value is empty', async () => {

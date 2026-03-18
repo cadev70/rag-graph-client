@@ -1,5 +1,5 @@
 import { apiClient } from './apiClient'
-import type { IngestResponse, DocumentRecord, DocumentListResponse, BulkReingestResponse } from '@/types'
+import type { IngestResponse, DocumentRecord, DocumentListResponse, BulkReingestResponse, TagListResponse } from '@/types'
 
 export const documentsAPI = {
   ingest(file: File, force = false): Promise<IngestResponse> {
@@ -36,5 +36,9 @@ export const documentsAPI = {
   bulkReingest(batchSize?: number): Promise<BulkReingestResponse> {
     const body = batchSize !== undefined ? { batch_size: batchSize } : {}
     return apiClient.post<BulkReingestResponse>('/documents/bulk-reingest', body)
+  },
+
+  tags(): Promise<TagListResponse> {
+    return apiClient.get<TagListResponse>('/documents/tags')
   },
 }

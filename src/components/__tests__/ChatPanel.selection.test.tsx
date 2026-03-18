@@ -29,6 +29,10 @@ vi.mock('@/api/sessionAPI', () => ({
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn() } }))
 
+vi.mock('@/hooks/useAvailableTags', () => ({
+  useAvailableTags: () => ({ availableTags: [], loading: false, fetchError: false }),
+}))
+
 // ── Helpers ────────────────────────────────────────────────────────────────
 import { useSessionStore } from '@/stores/sessionStore'
 import { useHistoryStore } from '@/stores/historyStore'

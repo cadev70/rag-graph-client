@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import { agentAPI } from '@/api/agentAPI'
 import { handle401 } from '@/api/authInterceptor'
 import { useHistoryStore } from '@/stores/historyStore'
-import type { DoneEvent, StreamStatus } from '@/types'
+import type { DoneEvent, RetrievalOptions, StreamStatus } from '@/types'
 
 const MAX_RETRIES = 3
 const RETRY_DELAY_MS = 1000
@@ -16,7 +16,7 @@ interface SSEStreamState {
 }
 
 interface UseSSEStreamResult extends SSEStreamState {
-  startStream(sessionId: string, query: string): void
+  startStream(sessionId: string, query: string, options?: RetrievalOptions): void
   stopStream(): void
 }
 
@@ -31,6 +31,7 @@ export function useSSEStream(): UseSSEStreamResult {
 
   // Refs to avoid stale closures
   const abortRef = useRef<AbortController | null>(null)
+  const optionsRef = useRef<RetrievalOptions | undefined>(undefined)
   const tokenBufferRef = useRef<string>('')
   const rafRef = useRef<number | null>(null)
   const doneCommittedRef = useRef(false)
@@ -42,7 +43,7 @@ export function useSSEStream(): UseSSEStreamResult {
     rafRef.current = null
   }, [])
 
-  const startStream = useCallback((sessionId: string, query: string) => {
+  const startStream = useCallback((sessionId: string, query: string, options?: RetrievalOptions) => {
     // Abort any active stream
     abortRef.current?.abort()
     if (rafRef.current) cancelAnimationFrame(rafRef.current)
@@ -51,6 +52,7 @@ export function useSSEStream(): UseSSEStreamResult {
     tokenBufferRef.current = ''
     doneCommittedRef.current = false
     partialContentRef.current = ''
+    optionsRef.current = options
 
     const controller = new AbortController()
     abortRef.current = controller
@@ -65,8 +67,14 @@ export function useSSEStream(): UseSSEStreamResult {
 
     async function run(attempt: number): Promise<void> {
       try {
+        const opts = optionsRef.current
         await agentAPI.stream(
-          { session_id: sessionId, query },
+          {
+            session_id: sessionId,
+            query,
+            ...(opts?.topK != null && opts.topK >= 1 ? { top_k: opts.topK } : {}),
+            ...(opts?.tags?.length ? { tags: opts.tags } : {}),
+          },
           {
             onThinking(ev) {
               setState(prev => ({ ...prev, status: 'thinking', thinkingDetail: ev.detail }))

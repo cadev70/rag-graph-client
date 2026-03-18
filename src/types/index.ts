@@ -71,9 +71,20 @@ export type SSEEvent = ThinkingEvent | TokenEvent | DoneEvent | ErrorEvent
 
 // ─── Agent ───────────────────────────────────────────────────────────────────
 
+export interface RetrievalOptions {
+  topK?: number
+  tags?: string[]
+}
+
 export interface ChatRequest {
   session_id: string
   query: string
+  top_k?: number
+  tags?: string[]
+}
+
+export interface TagListResponse {
+  tags: string[]
 }
 
 export interface AgentResponse {

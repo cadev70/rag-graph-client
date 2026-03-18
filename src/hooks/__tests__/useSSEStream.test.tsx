@@ -155,6 +155,51 @@ describe('useSSEStream', () => {
     expect(mockStream).toHaveBeenCalledTimes(4) // initial + 3 retries
   })
 
+  it('includes top_k and tags in ChatRequest when options are provided', async () => {
+    mockStream.mockImplementation(async () => { /* hang */ await new Promise(() => {}) })
+    const { useSSEStream } = await import('../useSSEStream')
+    const { result } = renderHook(() => useSSEStream())
+
+    act(() => {
+      result.current.startStream('sess-1', 'hello', { topK: 5, tags: ['legal', 'hr'] })
+    })
+
+    await waitFor(() => expect(mockStream).toHaveBeenCalledOnce())
+    const [req] = mockStream.mock.calls[0] as [Record<string, unknown>]
+    expect(req.top_k).toBe(5)
+    expect(req.tags).toEqual(['legal', 'hr'])
+  })
+
+  it('omits top_k and tags from ChatRequest when options are empty', async () => {
+    mockStream.mockImplementation(async () => { await new Promise(() => {}) })
+    const { useSSEStream } = await import('../useSSEStream')
+    const { result } = renderHook(() => useSSEStream())
+
+    act(() => {
+      result.current.startStream('sess-1', 'hello', {})
+    })
+
+    await waitFor(() => expect(mockStream).toHaveBeenCalledOnce())
+    const [req] = mockStream.mock.calls[0] as [Record<string, unknown>]
+    expect(req).not.toHaveProperty('top_k')
+    expect(req).not.toHaveProperty('tags')
+  })
+
+  it('omits top_k when options are undefined', async () => {
+    mockStream.mockImplementation(async () => { await new Promise(() => {}) })
+    const { useSSEStream } = await import('../useSSEStream')
+    const { result } = renderHook(() => useSSEStream())
+
+    act(() => {
+      result.current.startStream('sess-1', 'hello')
+    })
+
+    await waitFor(() => expect(mockStream).toHaveBeenCalledOnce())
+    const [req] = mockStream.mock.calls[0] as [Record<string, unknown>]
+    expect(req).not.toHaveProperty('top_k')
+    expect(req).not.toHaveProperty('tags')
+  })
+
   it('resets doneCommitted on new startStream call', async () => {
     let capturedCallbacks: SSEStreamCallbacks | undefined
 
