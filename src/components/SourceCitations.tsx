@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { ChevronDown, ChevronUp, FileText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
+import { useDocumentViewerStore } from '@/stores/documentViewerStore'
 import type { SourceRef } from '@/types'
 
 interface SourceCitationsProps {
@@ -10,6 +12,8 @@ interface SourceCitationsProps {
 
 export function SourceCitations({ grounded, sources }: SourceCitationsProps) {
   const [expanded, setExpanded] = useState(false)
+  const openDocument = useDocumentViewerStore((s) => s.openDocument)
+  const activeDocId = useDocumentViewerStore((s) => s.activeDocId)
 
   if (!grounded) {
     return (
@@ -36,7 +40,20 @@ export function SourceCitations({ grounded, sources }: SourceCitationsProps) {
           {sources.map((src, i) => (
             <li key={i} className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <FileText className="h-3 w-3 shrink-0" />
-              <span className="truncate">{src.filename}</span>
+              <button
+                type="button"
+                className={cn(
+                  'truncate cursor-pointer hover:underline text-left',
+                  src.doc_id === activeDocId && 'text-primary font-medium',
+                )}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  openDocument(src.doc_id, src.filename)
+                }}
+                aria-label={src.filename}
+              >
+                {src.filename}
+              </button>
               <span className="text-muted-foreground/60 shrink-0">
                 chunk {src.chunk_index} · {Math.round(src.score * 100)}%
               </span>

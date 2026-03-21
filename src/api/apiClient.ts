@@ -48,6 +48,25 @@ export const apiClient = {
     return request<T>(path, { method: 'GET' })
   },
 
+  async getBlob(path: string, signal?: AbortSignal): Promise<{ blob: Blob; contentType: string; size: number }> {
+    const res = await fetch(`${BASE_URL}${path}`, {
+      method: 'GET',
+      headers: authHeaders(),
+      signal,
+    })
+    if (!res.ok) {
+      const err = await parseError(res)
+      if (res.status === 401) handle401()
+      throw err
+    }
+    handleTokenRefresh(res)
+    const blob = await res.blob()
+    const contentType = res.headers.get('Content-Type') ?? 'application/octet-stream'
+    const contentLength = res.headers.get('Content-Length')
+    const size = contentLength !== null ? parseInt(contentLength, 10) : blob.size
+    return { blob, contentType, size }
+  },
+
   post<T>(path: string, body: unknown): Promise<T> {
     return request<T>(path, {
       method: 'POST',

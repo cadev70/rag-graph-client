@@ -36,6 +36,7 @@ export interface SessionMeta {
 export interface MessageResponse {
   role: 'human' | 'assistant'
   content: string
+  sources?: SourceRef[]
 }
 
 export interface SessionMessagesResponse {
@@ -144,3 +145,19 @@ export function isApiError(err: unknown): err is ApiError {
 // ─── Stream State ────────────────────────────────────────────────────────────
 
 export type StreamStatus = 'idle' | 'thinking' | 'streaming' | 'retrying' | 'done' | 'error'
+
+// ─── Document Viewer ─────────────────────────────────────────────────────────
+
+export type InlineDocumentFormat = 'pdf' | 'md' | 'html' | 'txt'
+export type DocumentFormat = InlineDocumentFormat | 'unsupported'
+
+interface DocumentContentBase {
+  docId: string
+  filename: string
+  size: number
+}
+
+export type DocumentContent =
+  | (DocumentContentBase & { format: 'pdf'; blob: Blob })
+  | (DocumentContentBase & { format: 'md' | 'html' | 'txt'; text: string })
+  | (DocumentContentBase & { format: 'unsupported'; mimeType: string })

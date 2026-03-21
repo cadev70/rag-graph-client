@@ -115,4 +115,88 @@ describe('apiClient', () => {
     const result = await apiClient.get<{ value: number }>('/data')
     expect(result.value).toBe(42)
   })
+
+  describe('getBlob', () => {
+    it('returns blob, contentType, and size from Content-Length header', async () => {
+      const bytes = new Uint8Array([1, 2, 3, 4])
+      server.use(
+        http.get(`${BASE}/files/doc`, () => {
+          return new HttpResponse(bytes, {
+            headers: {
+              'Content-Type': 'application/pdf',
+              'Content-Length': '4',
+            },
+          })
+        }),
+      )
+
+      const { apiClient } = await import('../apiClient')
+      const result = await apiClient.getBlob('/files/doc')
+      expect(result.contentType).toBe('application/pdf')
+      expect(result.size).toBe(4)
+      expect(result.blob.size).toBe(4)
+    })
+
+    it('falls back to blob.size when Content-Length is absent', async () => {
+      const bytes = new Uint8Array([10, 20])
+      server.use(
+        http.get(`${BASE}/files/no-len`, () => {
+          return new HttpResponse(bytes, {
+            headers: { 'Content-Type': 'text/plain' },
+          })
+        }),
+      )
+
+      const { apiClient } = await import('../apiClient')
+      const result = await apiClient.getBlob('/files/no-len')
+      expect(result.size).toBe(2)
+    })
+
+    it('attaches Authorization header', async () => {
+      let capturedAuth: string | null = null
+      server.use(
+        http.get(`${BASE}/files/auth`, ({ request }) => {
+          capturedAuth = request.headers.get('Authorization')
+          return new HttpResponse(new Uint8Array([0]), {
+            headers: { 'Content-Type': 'application/octet-stream' },
+          })
+        }),
+      )
+
+      const { apiClient } = await import('../apiClient')
+      await apiClient.getBlob('/files/auth')
+      expect(capturedAuth).toBe('Bearer test-jwt-token')
+    })
+
+    it('throws ApiError on non-2xx response', async () => {
+      server.use(
+        http.get(`${BASE}/files/missing`, () => {
+          return HttpResponse.json({ detail: 'Not found' }, { status: 404 })
+        }),
+      )
+
+      const { apiClient } = await import('../apiClient')
+      await expect(apiClient.getBlob('/files/missing')).rejects.toMatchObject({
+        status: 404,
+        detail: 'Not found',
+      })
+    })
+
+    it('aborts when AbortSignal is triggered', async () => {
+      server.use(
+        http.get(`${BASE}/files/slow`, async () => {
+          await new Promise((resolve) => setTimeout(resolve, 5000))
+          return new HttpResponse(new Uint8Array([0]), {
+            headers: { 'Content-Type': 'application/octet-stream' },
+          })
+        }),
+      )
+
+      const { apiClient } = await import('../apiClient')
+      const controller = new AbortController()
+      const promise = apiClient.getBlob('/files/slow', controller.signal)
+      controller.abort()
+      await expect(promise).rejects.toThrow()
+    })
+  })
 })

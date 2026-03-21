@@ -55,6 +55,8 @@ export function ChatPanel() {
           id: crypto.randomUUID(),
           role: m.role === 'human' ? 'user' as const : 'assistant' as const,
           content: m.content,
+          sources: m.sources ?? [],
+          grounded: (m.sources?.length ?? 0) > 0,
         }))
         setHistory(sessionId, messages)
       })
