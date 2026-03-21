@@ -58,14 +58,16 @@ describe('DocumentViewerPanel integration', () => {
     await waitFor(() => expect(screen.getByText('Title')).toBeInTheDocument())
   })
 
-  it('displays "Not found" error (no retry button) on 404', async () => {
+  it('displays "This document no longer exists." error (no retry button) on 404', async () => {
     const mock = await getContentMock()
     mock.mockRejectedValue({ status: 404, code: null, detail: 'Not found' })
 
     useDocumentViewerStore.getState().openDocument('gone', 'file.pdf')
     render(<DocumentViewerPanel />)
 
-    await waitFor(() => expect(screen.getByText(/not found/i)).toBeInTheDocument())
+    await waitFor(() =>
+      expect(screen.getByText(/this document no longer exists/i)).toBeInTheDocument()
+    )
     expect(screen.queryByRole('button', { name: /retry/i })).not.toBeInTheDocument()
   })
 

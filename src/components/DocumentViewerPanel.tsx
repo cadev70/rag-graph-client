@@ -11,6 +11,7 @@ import {
 import { cn } from '@/lib/utils'
 import { useDocumentViewerStore } from '@/stores/documentViewerStore'
 import { useIsMobile } from '@/hooks/useIsMobile'
+import { useRole } from '@/hooks/useRole'
 import { documentViewerAPI } from '@/api/documentViewerAPI'
 import { isApiError } from '@/types'
 import type { DocumentContent } from '@/types'
@@ -20,6 +21,7 @@ import { PlainTextRenderer } from './document-viewer/PlainTextRenderer'
 import { PdfRenderer } from './document-viewer/PdfRenderer'
 import { DownloadPrompt } from './document-viewer/DownloadPrompt'
 import { DocumentTagsSection } from './document-viewer/DocumentTagsSection'
+import { DocumentDeleteButton } from './document-viewer/DocumentDeleteButton'
 
 type PanelStatus = 'idle' | 'loading' | 'ready' | 'error'
 
@@ -38,6 +40,7 @@ function triggerDownload(filename: string, content: Blob | string, mimeType: str
 function DocumentViewerContent() {
   const { activeDocId, activeFilename, isExpanded, closeDocument, toggleExpanded, scrollResetKey } =
     useDocumentViewerStore()
+  const { isAdmin } = useRole()
 
   const [status, setStatus] = useState<PanelStatus>('idle')
   const [content, setContent] = useState<DocumentContent | null>(null)
@@ -97,16 +100,20 @@ function DocumentViewerContent() {
         {activeFilename}
       </span>
       <div className="flex items-center gap-1">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-7 w-7"
-          onClick={handleDownload}
-          disabled={status !== 'ready'}
-          aria-label="Download document"
-        >
-          <Download className="h-4 w-4" />
-        </Button>
+        {status === 'ready' && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7"
+            onClick={handleDownload}
+            aria-label="Download document"
+          >
+            <Download className="h-4 w-4" />
+          </Button>
+        )}
+        {status === 'ready' && activeDocId && activeFilename && (
+          <DocumentDeleteButton docId={activeDocId} filename={activeFilename} />
+        )}
         {!isMobile && (
           <Button
             variant="ghost"
@@ -146,19 +153,30 @@ function DocumentViewerContent() {
       {status === 'error' && (
         <div className="flex flex-col items-center justify-center h-full gap-3 p-6 text-center">
           <AlertCircle className="h-8 w-8 text-destructive opacity-70" />
-          <p className="text-sm text-destructive">{error}</p>
-          {errorStatus !== 404 && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                if (activeDocId && activeFilename) {
-                  useDocumentViewerStore.getState().openDocument(activeDocId, activeFilename)
-                }
-              }}
-            >
-              Retry
-            </Button>
+          {errorStatus === 404 ? (
+            <>
+              <p className="text-sm text-destructive">This document no longer exists.</p>
+              {isAdmin && (
+                <p className="text-sm text-muted-foreground">
+                  It may have been deleted by another administrator.
+                </p>
+              )}
+            </>
+          ) : (
+            <>
+              <p className="text-sm text-destructive">{error}</p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  if (activeDocId && activeFilename) {
+                    useDocumentViewerStore.getState().openDocument(activeDocId, activeFilename)
+                  }
+                }}
+              >
+                Retry
+              </Button>
+            </>
           )}
         </div>
       )}
@@ -189,7 +207,7 @@ function DocumentViewerContent() {
   )
 
   const tagsSection = activeDocId ? (
-    <DocumentTagsSection docId={activeDocId} />
+    <DocumentTagsSection docId={activeDocId} disabled={status === 'error'} />
   ) : null
 
   if (isMobile) {

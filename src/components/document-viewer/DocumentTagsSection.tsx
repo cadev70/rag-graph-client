@@ -12,6 +12,7 @@ import type { TagUpdateResponse } from '@/types'
 
 interface DocumentTagsSectionProps {
   docId: string
+  disabled?: boolean
 }
 
 type SaveStatus = 'idle' | 'saving' | 'error'
@@ -26,7 +27,7 @@ export function _clearTagsCache(): void {
   tagsSessionCache.clear()
 }
 
-export function DocumentTagsSection({ docId }: DocumentTagsSectionProps) {
+export function DocumentTagsSection({ docId, disabled = false }: DocumentTagsSectionProps) {
   const { isAdmin } = useRole()
 
   const [currentTags, setCurrentTags] = useState<string[]>([])
@@ -129,7 +130,7 @@ export function DocumentTagsSection({ docId }: DocumentTagsSectionProps) {
               availableTags={availableTags}
               loading={tagsLoading}
               fetchError={tagsFetchError}
-              disabled={saveStatus === 'saving'}
+              disabled={disabled || saveStatus === 'saving'}
             />
           </div>
           <Button
@@ -137,7 +138,7 @@ export function DocumentTagsSection({ docId }: DocumentTagsSectionProps) {
             size="icon"
             className="h-7 w-7 shrink-0"
             onClick={() => void handleSave()}
-            disabled={saveStatus === 'saving'}
+            disabled={disabled || saveStatus === 'saving'}
             aria-label="Save tags"
           >
             {saveStatus === 'saving'
@@ -180,6 +181,7 @@ export function DocumentTagsSection({ docId }: DocumentTagsSectionProps) {
           size="icon"
           className="h-6 w-6 ml-auto shrink-0"
           onClick={handleEdit}
+          disabled={disabled}
           aria-label="Edit tags"
         >
           <Pencil className="h-3 w-3" />
