@@ -1,5 +1,5 @@
 import { apiClient } from './apiClient'
-import type { IngestResponse, DocumentRecord, DocumentListResponse, BulkReingestResponse, TagListResponse } from '@/types'
+import type { IngestResponse, DocumentRecord, DocumentListResponse, BulkReingestResponse, TagListResponse, TagUpdateResponse } from '@/types'
 
 export const documentsAPI = {
   ingest(file: File, force = false): Promise<IngestResponse> {
@@ -40,5 +40,14 @@ export const documentsAPI = {
 
   tags(): Promise<TagListResponse> {
     return apiClient.get<TagListResponse>('/documents/tags')
+  },
+
+  updateTags(docId: string, tags: string[]): Promise<TagUpdateResponse> {
+    const params = new URLSearchParams()
+    tags.forEach((t) => params.append('tags', t))
+    const query = params.toString()
+    return apiClient.patch<TagUpdateResponse>(
+      `/documents/${docId}${query ? `?${query}` : ''}`,
+    )
   },
 }

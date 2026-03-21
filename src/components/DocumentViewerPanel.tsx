@@ -19,6 +19,7 @@ import { HtmlRenderer } from './document-viewer/HtmlRenderer'
 import { PlainTextRenderer } from './document-viewer/PlainTextRenderer'
 import { PdfRenderer } from './document-viewer/PdfRenderer'
 import { DownloadPrompt } from './document-viewer/DownloadPrompt'
+import { DocumentTagsSection } from './document-viewer/DocumentTagsSection'
 
 type PanelStatus = 'idle' | 'loading' | 'ready' | 'error'
 
@@ -187,6 +188,10 @@ function DocumentViewerContent() {
     </div>
   )
 
+  const tagsSection = activeDocId ? (
+    <DocumentTagsSection docId={activeDocId} />
+  ) : null
+
   if (isMobile) {
     return (
       <Dialog open onOpenChange={(open) => { if (!open) closeDocument() }}>
@@ -195,6 +200,7 @@ function DocumentViewerContent() {
             <DialogTitle>{activeFilename}</DialogTitle>
           </DialogHeader>
           {header}
+          {tagsSection}
           {body}
         </DialogContent>
       </Dialog>
@@ -204,6 +210,7 @@ function DocumentViewerContent() {
   return (
     <aside className={cn('flex flex-col h-full border-l bg-background w-full')}>
       {header}
+      {tagsSection}
       {body}
     </aside>
   )

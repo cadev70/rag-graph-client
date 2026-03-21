@@ -116,6 +116,55 @@ describe('apiClient', () => {
     expect(result.value).toBe(42)
   })
 
+  describe('patch', () => {
+    it('sends a PATCH request with no body', async () => {
+      let capturedMethod: string | undefined
+      let capturedBody: string | null = null
+
+      server.use(
+        http.patch(`${BASE}/items/1`, async ({ request }) => {
+          capturedMethod = request.method
+          capturedBody = await request.text()
+          return HttpResponse.json({ ok: true })
+        }),
+      )
+
+      const { apiClient } = await import('../apiClient')
+      await apiClient.patch('/items/1')
+
+      expect(capturedMethod).toBe('PATCH')
+      expect(capturedBody).toBe('')
+    })
+
+    it('surfaces 403 as a typed ApiError', async () => {
+      server.use(
+        http.patch(`${BASE}/items/forbidden`, () => {
+          return HttpResponse.json({ detail: 'Forbidden' }, { status: 403 })
+        }),
+      )
+
+      const { apiClient } = await import('../apiClient')
+      await expect(apiClient.patch('/items/forbidden')).rejects.toMatchObject({
+        status: 403,
+        detail: 'Forbidden',
+      })
+    })
+
+    it('surfaces 404 as a typed ApiError', async () => {
+      server.use(
+        http.patch(`${BASE}/items/missing`, () => {
+          return HttpResponse.json({ detail: 'Not found' }, { status: 404 })
+        }),
+      )
+
+      const { apiClient } = await import('../apiClient')
+      await expect(apiClient.patch('/items/missing')).rejects.toMatchObject({
+        status: 404,
+        detail: 'Not found',
+      })
+    })
+  })
+
   describe('getBlob', () => {
     it('returns blob, contentType, and size from Content-Length header', async () => {
       const bytes = new Uint8Array([1, 2, 3, 4])

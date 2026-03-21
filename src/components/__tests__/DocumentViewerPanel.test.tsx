@@ -10,6 +10,12 @@ vi.mock('@/hooks/useIsMobile', () => ({ useIsMobile: () => false }))
 vi.mock('@/api/documentViewerAPI', () => ({
   documentViewerAPI: { getContent: vi.fn() },
 }))
+vi.mock('@/hooks/useRole', () => ({
+  useRole: vi.fn(() => ({ isAdmin: false, isUser: true, role: 'user' as const })),
+}))
+vi.mock('@/api/documentsAPI', () => ({
+  documentsAPI: { get: vi.fn(() => new Promise(() => {})) },
+}))
 
 async function getContentMock() {
   const { documentViewerAPI } = await import('@/api/documentViewerAPI')

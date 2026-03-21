@@ -59,4 +59,16 @@ export const handlers = [
   http.get(`${BASE}/documents`, () => {
     return HttpResponse.json({ items: [], page: 1, page_size: 20 })
   }),
+
+  http.get(`${BASE}/documents/:id`, ({ params }) => {
+    return HttpResponse.json({
+      doc_id: params['id'],
+      filename: 'file.txt',
+      format: 'txt',
+      storage_path: `/files/${params['id']}`,
+      ingested_at: '2026-01-01T00:00:00Z',
+      chunk_count: 1,
+      tags: [],
+    })
+  }),
 ]

@@ -94,4 +94,8 @@ export const apiClient = {
   putForm<T>(path: string, form: FormData): Promise<T> {
     return request<T>(path, { method: 'PUT', body: form })
   },
+
+  patch<T>(path: string): Promise<T> {
+    return request<T>(path, { method: 'PATCH' })
+  },
 }

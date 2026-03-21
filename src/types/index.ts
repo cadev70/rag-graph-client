@@ -110,6 +110,13 @@ export interface DocumentRecord {
   storage_path: string
   ingested_at: string
   chunk_count: number
+  tags?: string[]
+}
+
+export interface TagUpdateResponse {
+  doc_id: string
+  filename: string
+  tags: string[]
 }
 
 export interface DocumentListResponse {
