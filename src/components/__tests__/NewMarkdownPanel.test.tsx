@@ -73,6 +73,17 @@ describe('NewMarkdownPanel shell', () => {
     expect(screen.getByRole('button', { name: /save document/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /cancel/i })).toBeInTheDocument()
   })
+
+  it('Save button is disabled when content is empty', () => {
+    render(<NewMarkdownPanel onCreated={vi.fn()} onClose={vi.fn()} />)
+    expect(screen.getByRole('button', { name: /save document/i })).toBeDisabled()
+  })
+
+  it('Save button is enabled once content is entered', () => {
+    render(<NewMarkdownPanel onCreated={vi.fn()} onClose={vi.fn()} />)
+    fireEvent.change(screen.getByTestId('mdx-editor'), { target: { value: '# Hello' } })
+    expect(screen.getByRole('button', { name: /save document/i })).not.toBeDisabled()
+  })
 })
 
 // ── Filename normalization ────────────────────────────────────────────────────
@@ -83,6 +94,7 @@ describe('Filename normalization on save', () => {
     ingest.mockResolvedValue({ doc_id: 'x', filename: 'notes.md', chunk_count: 0, status: 'indexed' })
 
     render(<NewMarkdownPanel onCreated={vi.fn()} onClose={vi.fn()} />)
+    fireEvent.change(screen.getByTestId('mdx-editor'), { target: { value: 'content' } })
     const filenameInput = screen.getByRole('textbox', { name: /filename/i })
     fireEvent.change(filenameInput, { target: { value: 'notes' } })
     fireEvent.click(screen.getByRole('button', { name: /save document/i }))
@@ -97,6 +109,7 @@ describe('Filename normalization on save', () => {
     const ingest = await getIngestMock()
 
     render(<NewMarkdownPanel onCreated={vi.fn()} onClose={vi.fn()} />)
+    fireEvent.change(screen.getByTestId('mdx-editor'), { target: { value: 'content' } })
     const filenameInput = screen.getByRole('textbox', { name: /filename/i })
     fireEvent.change(filenameInput, { target: { value: '' } })
     fireEvent.click(screen.getByRole('button', { name: /save document/i }))
@@ -133,6 +146,7 @@ describe('Save flow', () => {
     ingest.mockResolvedValue({ doc_id: 'id1', filename: 'untitled.md', chunk_count: 0, status: 'indexed' })
 
     render(<NewMarkdownPanel onCreated={onCreated} onClose={onClose} />)
+    fireEvent.change(screen.getByTestId('mdx-editor'), { target: { value: 'content' } })
     fireEvent.click(screen.getByRole('button', { name: /save document/i }))
 
     await waitFor(() => {
@@ -148,6 +162,7 @@ describe('Save flow', () => {
     ingest.mockReturnValue(new Promise(r => { resolve = r }))
 
     render(<NewMarkdownPanel onCreated={vi.fn()} onClose={vi.fn()} />)
+    fireEvent.change(screen.getByTestId('mdx-editor'), { target: { value: 'content' } })
     fireEvent.click(screen.getByRole('button', { name: /save document/i }))
 
     await waitFor(() => {
@@ -162,6 +177,7 @@ describe('Save flow', () => {
     ingest.mockRejectedValue({ detail: 'Server error' })
 
     render(<NewMarkdownPanel onCreated={vi.fn()} onClose={vi.fn()} />)
+    fireEvent.change(screen.getByTestId('mdx-editor'), { target: { value: 'content' } })
     fireEvent.click(screen.getByRole('button', { name: /save document/i }))
 
     await waitFor(() => expect(mockToastError).toHaveBeenCalledWith('Server error'))

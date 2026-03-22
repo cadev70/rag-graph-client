@@ -117,6 +117,7 @@ describe('DocumentsPage — save flow', () => {
 
     render(<DocumentsPage />)
     fireEvent.click(screen.getByRole('button', { name: /new markdown/i }))
+    fireEvent.change(screen.getByTestId('mdx-editor'), { target: { value: 'content' } })
     fireEvent.click(screen.getByRole('button', { name: /save document/i }))
 
     await waitFor(() => expect(mockToastSuccess).toHaveBeenCalled())

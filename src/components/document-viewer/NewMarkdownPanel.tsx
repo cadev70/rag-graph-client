@@ -91,7 +91,7 @@ export function NewMarkdownPanel({ onCreated, onClose }: NewMarkdownPanelProps) 
             size="sm"
             className="h-7 px-2 gap-1"
             onClick={() => void handleSave()}
-            disabled={isSaving}
+            disabled={isSaving || !isDirty}
             aria-label="Save document"
           >
             {isSaving

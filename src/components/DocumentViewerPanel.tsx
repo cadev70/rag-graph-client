@@ -224,7 +224,7 @@ function DocumentViewerContent() {
               size="sm"
               className="h-7 px-2 gap-1"
               onClick={() => void handleSave()}
-              disabled={isSaving}
+              disabled={isSaving || !isDirty || editContent === ''}
               aria-label="Save document"
             >
               {isSaving

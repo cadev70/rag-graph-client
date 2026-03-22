@@ -110,6 +110,29 @@ describe('Edit state logic', () => {
     vi.mocked(useRole).mockReturnValue({ isAdmin: true, isUser: false, role: 'admin' })
   })
 
+  it('Save button is disabled when content is unchanged after entering edit mode', async () => {
+    await renderWithMdDoc()
+    fireEvent.click(screen.getByRole('button', { name: /edit document/i }))
+    await screen.findByTestId('mdx-editor')
+    expect(screen.getByRole('button', { name: /save document/i })).toBeDisabled()
+  })
+
+  it('Save button is disabled when content is cleared (empty)', async () => {
+    await renderWithMdDoc()
+    fireEvent.click(screen.getByRole('button', { name: /edit document/i }))
+    const editor = await screen.findByTestId('mdx-editor')
+    fireEvent.change(editor, { target: { value: '' } })
+    expect(screen.getByRole('button', { name: /save document/i })).toBeDisabled()
+  })
+
+  it('Save button is enabled after content is changed', async () => {
+    await renderWithMdDoc()
+    fireEvent.click(screen.getByRole('button', { name: /edit document/i }))
+    const editor = await screen.findByTestId('mdx-editor')
+    fireEvent.change(editor, { target: { value: '# Changed' } })
+    expect(screen.getByRole('button', { name: /save document/i })).not.toBeDisabled()
+  })
+
   it('clicking Edit shows MDXEditor pre-populated with content', async () => {
     await renderWithMdDoc()
     fireEvent.click(screen.getByRole('button', { name: /edit document/i }))
