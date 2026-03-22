@@ -125,13 +125,6 @@ export interface DocumentListResponse {
   page_size: number
 }
 
-export interface BulkReingestResponse {
-  total: number
-  succeeded: number
-  failed: number
-  errors: string[]
-}
-
 // ─── API Errors ──────────────────────────────────────────────────────────────
 
 export interface ApiError {

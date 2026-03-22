@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import { format } from 'date-fns'
-import { Trash2, RefreshCw, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
+import { Trash2, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -29,7 +29,6 @@ export function DocumentList({ refreshKey }: DocumentListProps) {
   const [loading, setLoading] = useState(false)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [confirmId, setConfirmId] = useState<string | null>(null)
-  const [reingesting, setReingesting] = useState<string | null>(null)
   const [inlineError, setInlineError] = useState<Record<string, string>>({})
 
   const loadPage = useCallback(async (p: number) => {
@@ -61,24 +60,6 @@ export function DocumentList({ refreshKey }: DocumentListProps) {
     } finally {
       setDeletingId(null)
       setConfirmId(null)
-    }
-  }
-
-  async function handleReingest(docId: string) {
-    setReingesting(docId)
-    try {
-      const res = await documentsAPI.reingest(docId)
-      setDocs(prev =>
-        prev.map(d => d.doc_id === docId ? { ...d, chunk_count: res.chunk_count } : d),
-      )
-      toast.success(`Re-ingested: ${res.chunk_count} chunks`)
-    } catch (err) {
-      setInlineError(prev => ({
-        ...prev,
-        [docId]: isApiError(err) ? err.detail : 'Reingest failed',
-      }))
-    } finally {
-      setReingesting(null)
     }
   }
 
@@ -121,31 +102,16 @@ export function DocumentList({ refreshKey }: DocumentListProps) {
                   <td className="px-4 py-2 text-right">{doc.chunk_count}</td>
                   {isAdmin && (
                     <td className="px-4 py-2 text-right">
-                      <div className="flex justify-end gap-1">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7"
-                          disabled={reingesting === doc.doc_id}
-                          onClick={() => handleReingest(doc.doc_id)}
-                          aria-label="Re-ingest document"
-                        >
-                          {reingesting === doc.doc_id
-                            ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                            : <RefreshCw className="h-3.5 w-3.5" />
-                          }
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7"
-                          disabled={deletingId === doc.doc_id}
-                          onClick={() => setConfirmId(doc.doc_id)}
-                          aria-label="Delete document"
-                        >
-                          <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                        </Button>
-                      </div>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7"
+                        disabled={deletingId === doc.doc_id}
+                        onClick={() => setConfirmId(doc.doc_id)}
+                        aria-label="Delete document"
+                      >
+                        <Trash2 className="h-3.5 w-3.5 text-destructive" />
+                      </Button>
                     </td>
                   )}
                 </tr>

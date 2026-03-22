@@ -1,5 +1,5 @@
 import { apiClient } from './apiClient'
-import type { IngestResponse, DocumentRecord, DocumentListResponse, BulkReingestResponse, TagListResponse, TagUpdateResponse } from '@/types'
+import type { IngestResponse, DocumentRecord, DocumentListResponse, TagListResponse, TagUpdateResponse } from '@/types'
 
 export const documentsAPI = {
   ingest(file: File, force = false): Promise<IngestResponse> {
@@ -27,15 +27,6 @@ export const documentsAPI = {
 
   delete(docId: string): Promise<void> {
     return apiClient.delete(`/documents/${docId}`)
-  },
-
-  reingest(docId: string): Promise<IngestResponse> {
-    return apiClient.post<IngestResponse>(`/documents/${docId}/reingest`, {})
-  },
-
-  bulkReingest(batchSize?: number): Promise<BulkReingestResponse> {
-    const body = batchSize !== undefined ? { batch_size: batchSize } : {}
-    return apiClient.post<BulkReingestResponse>('/documents/bulk-reingest', body)
   },
 
   tags(): Promise<TagListResponse> {
