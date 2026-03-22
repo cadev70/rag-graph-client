@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Outlet } from 'react-router-dom'
+import { Outlet, useLocation } from 'react-router-dom'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import { NavBar } from './NavBar'
 import { SessionPanel } from './SessionPanel'
@@ -9,6 +9,8 @@ import { sessionAPI } from '@/api/sessionAPI'
 
 export function AppShell() {
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const location = useLocation()
+  const isChat = location.pathname === '/chat'
   const claims = useAuthStore(s => s.claims)
   const { hydrate, setActive } = useSessionStore()
   const sessions = useSessionStore(s => s.sessions)
@@ -32,20 +34,24 @@ export function AppShell() {
 
   return (
     <div className="flex h-screen flex-col">
-      <NavBar onMenuClick={() => setDrawerOpen(true)} />
+      <NavBar onMenuClick={isChat ? () => setDrawerOpen(true) : undefined} />
 
       <div className="flex flex-1 overflow-hidden">
-        {/* Desktop sidebar */}
-        <aside className="hidden md:flex w-64 flex-col border-r">
-          <SessionPanel />
-        </aside>
+        {/* Desktop sidebar — chat only */}
+        {isChat && (
+          <aside className="hidden md:flex w-64 flex-col border-r">
+            <SessionPanel />
+          </aside>
+        )}
 
-        {/* Mobile drawer */}
-        <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
-          <SheetContent side="left" className="w-64 p-0">
-            <SessionPanel onSessionSelect={() => setDrawerOpen(false)} />
-          </SheetContent>
-        </Sheet>
+        {/* Mobile drawer — chat only */}
+        {isChat && (
+          <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
+            <SheetContent side="left" className="w-64 p-0">
+              <SessionPanel onSessionSelect={() => setDrawerOpen(false)} />
+            </SheetContent>
+          </Sheet>
+        )}
 
         <main className="flex flex-1 flex-col overflow-hidden">
           <Outlet />
