@@ -8,7 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { cn } from '@/lib/utils'
+import { cn, shortenFileName } from '@/lib/utils'
 import { useDocumentViewerStore } from '@/stores/documentViewerStore'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { useRole } from '@/hooks/useRole'
@@ -97,7 +97,7 @@ function DocumentViewerContent() {
   const header = (
     <div className="flex items-center justify-between border-b px-3 py-2 shrink-0">
       <span className="text-sm font-medium truncate flex-1 mr-2" title={activeFilename ?? ''}>
-        {activeFilename}
+        {activeFilename ? shortenFileName(activeFilename) : ''}
       </span>
       <div className="flex items-center gap-1">
         {status === 'ready' && (

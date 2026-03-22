@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ChevronDown, ChevronUp, FileText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { cn, shortenFileName } from '@/lib/utils'
 import { useDocumentViewerStore } from '@/stores/documentViewerStore'
 import type { SourceRef } from '@/types'
 
@@ -52,7 +52,7 @@ export function SourceCitations({ grounded, sources }: SourceCitationsProps) {
                 }}
                 aria-label={src.filename}
               >
-                {src.filename}
+                {shortenFileName(src.filename)}
               </button>
               <span className="text-muted-foreground/60 shrink-0">
                 chunk {src.chunk_index} · {Math.round(src.score * 100)}%

@@ -12,6 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { shortenFileName } from '@/lib/utils'
 import { documentsAPI } from '@/api/documentsAPI'
 import { useRole } from '@/hooks/useRole'
 import { isApiError } from '@/types'
@@ -111,7 +112,7 @@ export function DocumentList({ refreshKey }: DocumentListProps) {
             {docs.map(doc => (
               <>
                 <tr key={doc.doc_id} className="border-b last:border-0 hover:bg-muted/20">
-                  <td className="px-4 py-2 max-w-[200px] truncate">{doc.filename}</td>
+                  <td className="px-4 py-2 max-w-[200px] truncate">{shortenFileName(doc.filename)}</td>
                   <td className="px-4 py-2 hidden sm:table-cell">
                     <Badge variant="outline" className="text-[10px]">{doc.format}</Badge>
                   </td>
