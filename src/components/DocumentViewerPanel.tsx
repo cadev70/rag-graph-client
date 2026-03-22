@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { X, Maximize2, Minimize2, Download, Loader2, AlertCircle } from 'lucide-react'
+import { X, Maximize2, Minimize2, Download, Loader2, AlertCircle, Pencil, Save, XCircle } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import {
@@ -13,6 +14,7 @@ import { useDocumentViewerStore } from '@/stores/documentViewerStore'
 import { useIsMobile } from '@/hooks/useIsMobile'
 import { useRole } from '@/hooks/useRole'
 import { documentViewerAPI } from '@/api/documentViewerAPI'
+import { documentsAPI } from '@/api/documentsAPI'
 import { isApiError } from '@/types'
 import type { DocumentContent } from '@/types'
 import { MarkdownRenderer } from './document-viewer/MarkdownRenderer'
@@ -22,6 +24,8 @@ import { PdfRenderer } from './document-viewer/PdfRenderer'
 import { DownloadPrompt } from './document-viewer/DownloadPrompt'
 import { DocumentTagsSection } from './document-viewer/DocumentTagsSection'
 import { DocumentDeleteButton } from './document-viewer/DocumentDeleteButton'
+import { MarkdownEditorPanel } from './document-viewer/MarkdownEditorPanel'
+import { DiscardChangesDialog } from './document-viewer/DiscardChangesDialog'
 
 type PanelStatus = 'idle' | 'loading' | 'ready' | 'error'
 
@@ -48,6 +52,17 @@ function DocumentViewerContent() {
   const [errorStatus, setErrorStatus] = useState<number | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
 
+  // Edit state
+  const [isEditMode, setIsEditMode] = useState<boolean>(false)
+  const [editContent, setEditContent] = useState<string>('')
+  const [originalContent, setOriginalContent] = useState<string>('')
+  const [isSaving, setIsSaving] = useState<boolean>(false)
+  const [showDiscardDialog, setShowDiscardDialog] = useState<boolean>(false)
+  const [discardTarget, setDiscardTarget] = useState<'cancel' | 'close'>('cancel')
+  const [editSessionKey, setEditSessionKey] = useState<number>(0)
+
+  const isDirty = editContent !== originalContent
+
   // Fetch when activeDocId changes
   useEffect(() => {
     if (!activeDocId || !activeFilename) return
@@ -55,6 +70,9 @@ function DocumentViewerContent() {
     setStatus('loading')
     setError(null)
     setErrorStatus(null)
+    setIsEditMode(false)
+    setEditContent('')
+    setOriginalContent('')
 
     documentViewerAPI
       .getContent(activeDocId, activeFilename, ctrl.signal)
@@ -92,6 +110,79 @@ function DocumentViewerContent() {
     }
   }
 
+  function handleEditStart() {
+    if (status !== 'ready' || !content || content.format !== 'md') return
+    const text = content.text
+    setOriginalContent(text)
+    setEditContent(text)
+    setEditSessionKey((k) => k + 1)
+    setIsEditMode(true)
+  }
+
+  async function handleSave() {
+    if (!isEditMode || isSaving || !activeDocId || !activeFilename) return
+    setIsSaving(true)
+    try {
+      const file = new File([editContent], activeFilename, { type: 'text/markdown' })
+      await documentsAPI.update(activeDocId, file)
+      setContent((prev) => {
+        if (!prev || prev.format !== 'md') return prev
+        return { ...prev, text: editContent }
+      })
+      setOriginalContent(editContent)
+      setIsEditMode(false)
+      setIsSaving(false)
+      toast.success('Document saved.')
+    } catch (err: unknown) {
+      setIsSaving(false)
+      if (isApiError(err)) {
+        if (err.status === 403) {
+          toast.error('You do not have permission to edit this document.')
+        } else if (err.status === 404) {
+          toast.error('Document not found. It may have been deleted.')
+        } else {
+          toast.error(err.detail ?? 'Failed to save document. Please try again.')
+        }
+      } else {
+        toast.error('Failed to save document. Please try again.')
+      }
+    }
+  }
+
+  function handleCancelRequest() {
+    if (!isDirty) {
+      setIsEditMode(false)
+    } else {
+      setDiscardTarget('cancel')
+      setShowDiscardDialog(true)
+    }
+  }
+
+  function handleCloseRequest() {
+    if (!isEditMode) {
+      closeDocument()
+    } else if (!isDirty) {
+      setIsEditMode(false)
+      closeDocument()
+    } else {
+      setDiscardTarget('close')
+      setShowDiscardDialog(true)
+    }
+  }
+
+  function handleDiscardConfirm() {
+    setIsEditMode(false)
+    setEditContent(originalContent)
+    setShowDiscardDialog(false)
+    if (discardTarget === 'close') {
+      closeDocument()
+    }
+  }
+
+  function handleDiscardDismiss() {
+    setShowDiscardDialog(false)
+  }
+
   const isMobile = useIsMobile()
 
   const header = (
@@ -100,7 +191,7 @@ function DocumentViewerContent() {
         {activeFilename ? shortenFileName(activeFilename) : ''}
       </span>
       <div className="flex items-center gap-1">
-        {status === 'ready' && (
+        {!isEditMode && status === 'ready' && (
           <Button
             variant="ghost"
             size="icon"
@@ -111,8 +202,49 @@ function DocumentViewerContent() {
             <Download className="h-4 w-4" />
           </Button>
         )}
-        {status === 'ready' && activeDocId && activeFilename && (
+        {!isEditMode && status === 'ready' && activeDocId && activeFilename && (
           <DocumentDeleteButton docId={activeDocId} filename={activeFilename} />
+        )}
+        {!isEditMode && isAdmin && content?.format === 'md' && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7"
+            onClick={handleEditStart}
+            disabled={status !== 'ready'}
+            aria-label="Edit document"
+          >
+            <Pencil className="h-4 w-4" />
+          </Button>
+        )}
+        {isEditMode && (
+          <>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 px-2 gap-1"
+              onClick={() => void handleSave()}
+              disabled={isSaving}
+              aria-label="Save document"
+            >
+              {isSaving
+                ? <Loader2 className="h-4 w-4 animate-spin" />
+                : <Save className="h-4 w-4" />
+              }
+              Save
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 px-2 gap-1"
+              onClick={handleCancelRequest}
+              disabled={isSaving}
+              aria-label="Cancel editing"
+            >
+              <XCircle className="h-4 w-4" />
+              Cancel
+            </Button>
+          </>
         )}
         {!isMobile && (
           <Button
@@ -132,7 +264,7 @@ function DocumentViewerContent() {
           variant="ghost"
           size="icon"
           className="h-7 w-7"
-          onClick={closeDocument}
+          onClick={handleCloseRequest}
           aria-label="Close document viewer"
         >
           <X className="h-4 w-4" />
@@ -183,7 +315,14 @@ function DocumentViewerContent() {
 
       {status === 'ready' && content && (
         <div ref={scrollRef} className="h-full overflow-auto">
-          {content.format === 'md' && <MarkdownRenderer text={content.text} />}
+          {content.format === 'md' && isEditMode && (
+            <MarkdownEditorPanel
+              key={editSessionKey}
+              value={editContent}
+              onChange={setEditContent}
+            />
+          )}
+          {content.format === 'md' && !isEditMode && <MarkdownRenderer text={content.text} />}
           {content.format === 'html' && <HtmlRenderer html={content.text} />}
           {content.format === 'txt' && <PlainTextRenderer text={content.text} />}
           {content.format === 'pdf' && (
@@ -203,6 +342,12 @@ function DocumentViewerContent() {
           )}
         </div>
       )}
+
+      <DiscardChangesDialog
+        open={showDiscardDialog}
+        onConfirm={handleDiscardConfirm}
+        onDismiss={handleDiscardDismiss}
+      />
     </div>
   )
 
@@ -212,7 +357,7 @@ function DocumentViewerContent() {
 
   if (isMobile) {
     return (
-      <Dialog open onOpenChange={(open) => { if (!open) closeDocument() }}>
+      <Dialog open onOpenChange={(open) => { if (!open) handleCloseRequest() }}>
         <DialogContent className="flex flex-col h-[90dvh] p-0 gap-0 [&>button:last-child]:hidden">
           <DialogHeader className="sr-only">
             <DialogTitle>{activeFilename}</DialogTitle>
