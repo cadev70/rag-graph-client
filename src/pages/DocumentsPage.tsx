@@ -1,14 +1,30 @@
 import { useState } from 'react'
 import { FileUpload } from '@/components/FileUpload'
 import { DocumentList } from '@/components/DocumentList'
+import { NewMarkdownPanel } from '@/components/document-viewer/NewMarkdownPanel'
+import { Button } from '@/components/ui/button'
 import { useRole } from '@/hooks/useRole'
 
 export function DocumentsPage() {
   const { isAdmin } = useRole()
   const [refreshKey, setRefreshKey] = useState(0)
+  const [isCreating, setIsCreating] = useState(false)
 
   function handleUploaded() {
     setRefreshKey(k => k + 1)
+  }
+
+  function handleCreated() {
+    setRefreshKey(k => k + 1)
+  }
+
+  if (isCreating) {
+    return (
+      <NewMarkdownPanel
+        onCreated={handleCreated}
+        onClose={() => setIsCreating(false)}
+      />
+    )
   }
 
   return (
@@ -19,7 +35,12 @@ export function DocumentsPage() {
 
       {isAdmin && (
         <section>
-          <h2 className="text-sm font-medium mb-3">Upload Documents</h2>
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-sm font-medium">Upload Documents</h2>
+            <Button size="sm" variant="outline" onClick={() => setIsCreating(true)}>
+              New Markdown
+            </Button>
+          </div>
           <FileUpload onUploaded={handleUploaded} />
         </section>
       )}
