@@ -35,7 +35,7 @@ describe('MessageInput — controlled value', () => {
     const onSend = vi.fn()
     render(<MessageInput {...baseProps} value="send me" onSend={onSend} />)
     await userEvent.type(screen.getByRole('textbox'), '{Enter}')
-    expect(onSend).toHaveBeenCalledWith('send me', {})
+    expect(onSend).toHaveBeenCalledWith('send me', { topK: 10 })
   })
 
   it('does not call onSend when value is empty', async () => {

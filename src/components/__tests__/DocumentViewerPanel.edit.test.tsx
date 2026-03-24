@@ -44,6 +44,7 @@ vi.mock('@mdxeditor/editor', () => ({
   listsPlugin: () => ({}),
   quotePlugin: () => ({}),
   codeBlockPlugin: () => ({}),
+  codeMirrorPlugin: () => ({}),
   thematicBreakPlugin: () => ({}),
   linkPlugin: () => ({}),
   markdownShortcutPlugin: () => ({}),

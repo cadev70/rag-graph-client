@@ -5,7 +5,7 @@ import { server } from '@/test/msw/server'
 // We import the actual apiClient after mocking the store
 vi.mock('@/stores/authStore', () => ({
   useAuthStore: {
-    getState: vi.fn(() => ({ token: 'test-jwt-token' })),
+    getState: vi.fn(() => ({ token: 'test-jwt-token', clearToken: vi.fn() })),
   },
 }))
 
