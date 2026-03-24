@@ -114,3 +114,39 @@
   - Simulate clicking "Clear filters"; verify all filter params are removed and the full list is fetched from page 1
   - Simulate clicking Next; verify page increments and Previous becomes enabled; simulate Previous; verify page decrements
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 3.1, 3.2, 3.3, 3.4, 3.5_
+
+- [x] 7. Document Viewer Integration
+- [x] 7.1 Wire document row click to open/close DocumentViewerPanel in DocumentsPage
+  - Read `activeDocId` and `openDocument`/`closeDocument` from `useDocumentViewerStore` in `DocumentsPage`
+  - Pass `selectedDocId={activeDocId}` and `onSelect={handleSelectDoc}` to `DocumentList`; `handleSelectDoc` toggles the viewer open/closed
+  - Extend the desktop split layout condition to include `isViewerOpen` alongside `isCreating`; render `DocumentViewerPanel` in the right panel when `isViewerOpen` is true and `isCreating` is false
+  - _Requirements: 7.1, 7.2, 7.3, 7.4_
+
+- [x] 8. Live List Refresh After Mutations
+- [x] 8.1 Add `mutationKey` counter and `notifyMutated()` action to `documentViewerStore`
+  - Add `mutationKey: number` (initial value `0`) and `notifyMutated()` to the store interface and implementation
+  - `notifyMutated()` increments `mutationKey` by 1 via `set(state => ({ mutationKey: state.mutationKey + 1 }))`
+  - _Requirements: 8.1, 8.2, 8.3_
+
+- [x] 8.2 Call `notifyMutated()` after each mutation in the viewer components
+  - `DocumentDeleteButton`: call `notifyMutated()` before `closeDocument()` after a successful delete (including the 404 case)
+  - `DocumentViewerPanel` `handleSave`: call `notifyMutated()` after updating local content state on a successful save
+  - `DocumentTagsSection` `handleSave`: call `notifyMutated()` after `setCurrentTags` on a successful tag update
+  - _Requirements: 8.1, 8.2, 8.3_
+
+- [x] 8.3 Watch `mutationKey` in `DocumentsPage` and call `refresh()` when it changes
+  - Subscribe to `mutationKey` from `useDocumentViewerStore` in `DocumentsPage`
+  - Use `useEffect([mutationKey])` to call `refresh()` whenever `mutationKey` is greater than 0
+  - _Requirements: 8.1, 8.2, 8.3_
+
+- [x] 9. Graceful MDXEditor Error Handling
+- [x] 9.1 Replace `console.error` with a toast warning in `MarkdownEditorPanel`
+  - Change `onError` callback on `MDXEditor` from `console.error` to `() => toast.warning('Some content could not be parsed and may not display correctly.')`
+  - Import `toast` from `sonner`
+  - _Requirements: 9.1_
+
+- [x] 10. Chat Page Viewer Panel Default State
+- [x] 10.1 Close the Document Viewer Panel on `ChatPage` mount
+  - Subscribe to `closeDocument` from `useDocumentViewerStore` in `ChatPage`
+  - Call `closeDocument()` inside a `useEffect` with an empty dependency array so it fires once on mount
+  - _Requirements: 10.1_

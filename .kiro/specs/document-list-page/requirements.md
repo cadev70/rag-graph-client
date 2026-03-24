@@ -89,3 +89,44 @@ The Document List Page replaces the current default view of the `/documents` rou
 1. The Document List Page shall hide the "New Markdown File" and "Upload Document" buttons when the current user does not have the `admin` role.
 2. The Document List Page shall display the document list and all filtering/pagination controls to all authenticated users regardless of role.
 3. If an unauthenticated request is made to `GET /v1/documents`, the Document List Page shall trigger the auth `handle401()` flow and redirect to `/login`.
+
+---
+
+### Requirement 7: Document Viewer Integration
+
+**Objective:** As a user, I want to open the document viewer by clicking a row in the document list, so that I can read documents without leaving the page.
+
+#### Acceptance Criteria
+1. When the user clicks a document row, the Document List Page shall open the Document Viewer Panel in a split layout alongside the list (desktop), or as a modal dialog (mobile), without navigating away.
+2. When the user clicks the already-selected row again, the Document List Page shall close the Document Viewer Panel.
+3. The selected row shall be visually highlighted to indicate the currently open document.
+4. When the Document Viewer Panel is open, the Document List Page shall reduce the width of the list panel to accommodate the viewer panel.
+
+---
+
+### Requirement 8: Live List Refresh After Mutations
+
+**Objective:** As a user, I want the document list to automatically update when a document is deleted, saved, or its tags are changed, so that the list always reflects the current state of the knowledge base.
+
+#### Acceptance Criteria
+1. When a document is deleted from the Document Viewer Panel, the Document List Page shall refresh the document list.
+2. When a document's Markdown content is saved in the Document Viewer Panel, the Document List Page shall refresh the document list.
+3. When a document's tags are updated in the Document Viewer Panel, the Document List Page shall refresh the document list.
+
+---
+
+### Requirement 9: Graceful MDXEditor Error Handling
+
+**Objective:** As a user, I want to be informed when the Markdown editor cannot fully parse the document content, so that I am not silently shown incorrect content.
+
+#### Acceptance Criteria
+1. When the MDXEditor encounters a parse error, the editor shall display a non-blocking toast warning message rather than silently failing or logging to the console.
+
+---
+
+### Requirement 10: Chat Page Viewer Panel Default State
+
+**Objective:** As a user, I want the Document Viewer Panel to be hidden by default when I navigate to the Chat page, so that the chat interface is not cluttered by a previously-opened document.
+
+#### Acceptance Criteria
+1. When the Chat page mounts, it shall close any open Document Viewer Panel so that no document is shown by default on the Chat page.
