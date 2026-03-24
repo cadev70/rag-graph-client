@@ -57,7 +57,7 @@ export const handlers = [
 
   // Documents
   http.get(`${BASE}/documents`, () => {
-    return HttpResponse.json({ items: [], page: 1, page_size: 20 })
+    return HttpResponse.json({ items: [], page: 1, page_size: 50, total: 0 })
   }),
 
   http.get(`${BASE}/documents/:id`, ({ params }) => {

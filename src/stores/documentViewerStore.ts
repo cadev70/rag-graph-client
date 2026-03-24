@@ -6,9 +6,11 @@ interface DocumentViewerState {
   activeDocId: string | null
   activeFilename: string | null
   scrollResetKey: number
+  mutationKey: number
   openDocument: (docId: string, filename: string) => void
   closeDocument: () => void
   toggleExpanded: () => void
+  notifyMutated: () => void
 }
 
 export const useDocumentViewerStore = create<DocumentViewerState>()((set) => ({
@@ -17,6 +19,7 @@ export const useDocumentViewerStore = create<DocumentViewerState>()((set) => ({
   activeDocId: null,
   activeFilename: null,
   scrollResetKey: 0,
+  mutationKey: 0,
 
   openDocument(docId: string, filename: string) {
     set((state) => ({
@@ -39,5 +42,9 @@ export const useDocumentViewerStore = create<DocumentViewerState>()((set) => ({
 
   toggleExpanded() {
     set((state) => ({ isExpanded: !state.isExpanded }))
+  },
+
+  notifyMutated() {
+    set((state) => ({ mutationKey: state.mutationKey + 1 }))
   },
 }))

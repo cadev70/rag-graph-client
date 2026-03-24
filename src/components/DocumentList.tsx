@@ -1,6 +1,7 @@
-import { useEffect, useState, useCallback } from 'react'
+import React, { useRef, useState } from 'react'
 import { format } from 'date-fns'
-import { Trash2, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
+import { Trash2, ChevronLeft, ChevronRight, Loader2, AlertCircle } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -18,40 +19,44 @@ import { isApiError } from '@/types'
 import type { DocumentRecord } from '@/types'
 
 interface DocumentListProps {
-  refreshKey?: number
+  docs: DocumentRecord[]
+  total: number
+  page: number
+  pageSize: number
+  loading: boolean
+  error: string | null
+  selectedDocId?: string | null
+  onPageChange: (page: number) => void
+  onRetry: () => void
+  onDeleted: () => void
+  onSelect?: (doc: DocumentRecord) => void
 }
 
-export function DocumentList({ refreshKey }: DocumentListProps) {
+export function DocumentList({
+  docs,
+  total,
+  page,
+  pageSize,
+  loading,
+  error,
+  selectedDocId,
+  onPageChange,
+  onRetry,
+  onDeleted,
+  onSelect,
+}: DocumentListProps) {
   const { isAdmin } = useRole()
-  const [docs, setDocs] = useState<DocumentRecord[]>([])
-  const [page, setPage] = useState(1)
-  const [hasMore, setHasMore] = useState(false)
-  const [loading, setLoading] = useState(false)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [confirmId, setConfirmId] = useState<string | null>(null)
   const [inlineError, setInlineError] = useState<Record<string, string>>({})
-
-  const loadPage = useCallback(async (p: number) => {
-    setLoading(true)
-    try {
-      const res = await documentsAPI.list(p, 20)
-      setDocs(res.items)
-      setHasMore(res.items.length === 20)
-    } catch (err) {
-      toast.error(isApiError(err) ? err.detail : 'Failed to load documents')
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  useEffect(() => { void loadPage(page) }, [page, loadPage, refreshKey])
+  const containerRef = useRef<HTMLDivElement>(null)
 
   async function handleDelete(docId: string) {
     setDeletingId(docId)
     try {
       await documentsAPI.delete(docId)
-      setDocs(prev => prev.filter(d => d.doc_id !== docId))
       toast.success('Document deleted')
+      onDeleted()
     } catch (err) {
       setInlineError(prev => ({
         ...prev,
@@ -63,20 +68,46 @@ export function DocumentList({ refreshKey }: DocumentListProps) {
     }
   }
 
+  function handleNext() {
+    onPageChange(page + 1)
+    if (containerRef.current) containerRef.current.scrollTop = 0
+  }
+
+  function handlePrev() {
+    onPageChange(page - 1)
+  }
+
+  const isNextDisabled = page * pageSize >= total
+  const isPrevDisabled = page === 1
+
   if (loading && docs.length === 0) {
     return (
       <div className="flex justify-center p-8">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        <Loader2 role="status" className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="flex flex-col items-center gap-3 p-8">
+        <div className="flex items-center gap-2 text-destructive text-sm">
+          <AlertCircle className="h-4 w-4" />
+          <span>{error}</span>
+        </div>
+        <Button variant="outline" size="sm" onClick={onRetry}>
+          Retry
+        </Button>
       </div>
     )
   }
 
   if (!loading && docs.length === 0) {
-    return <p className="text-sm text-muted-foreground text-center py-8">No documents ingested yet.</p>
+    return <p className="text-sm text-muted-foreground text-center py-8">No documents found.</p>
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" ref={containerRef}>
       <div className="overflow-x-auto rounded-lg border">
         <table className="w-full text-sm">
           <thead>
@@ -85,21 +116,36 @@ export function DocumentList({ refreshKey }: DocumentListProps) {
               <th className="px-4 py-2 text-left font-medium hidden sm:table-cell">Format</th>
               <th className="px-4 py-2 text-left font-medium hidden md:table-cell">Ingested</th>
               <th className="px-4 py-2 text-right font-medium">Chunks</th>
+              <th className="px-4 py-2 text-left font-medium hidden lg:table-cell">Tags</th>
               {isAdmin && <th className="px-4 py-2 text-right font-medium">Actions</th>}
             </tr>
           </thead>
           <tbody>
             {docs.map(doc => (
-              <>
-                <tr key={doc.doc_id} className="border-b last:border-0 hover:bg-muted/20">
+              <React.Fragment key={doc.doc_id}>
+                <tr
+                  className={cn(
+                    'border-b last:border-0 hover:bg-muted/20',
+                    onSelect && 'cursor-pointer',
+                    selectedDocId === doc.doc_id && 'bg-muted/40',
+                  )}
+                  onClick={() => onSelect?.(doc)}
+                >
                   <td className="px-4 py-2 max-w-[200px] truncate">{doc.filename}</td>
                   <td className="px-4 py-2 hidden sm:table-cell">
                     <Badge variant="outline" className="text-[10px]">{doc.format}</Badge>
                   </td>
-                  <td className="px-4 py-2 text-muted-foreground hidden md:table-cell">
+                  <td className="px-4 py-2 text-muted-foreground hidden md:table-cell whitespace-nowrap">
                     {format(new Date(doc.ingested_at), 'dd MMM yyyy')}
                   </td>
                   <td className="px-4 py-2 text-right">{doc.chunk_count}</td>
+                  <td className="px-4 py-2 hidden lg:table-cell">
+                    <div className="flex flex-wrap gap-1">
+                      {doc.tags?.map(tag => (
+                        <Badge key={tag} variant="secondary" className="text-[10px] whitespace-nowrap">{tag}</Badge>
+                      ))}
+                    </div>
+                  </td>
                   {isAdmin && (
                     <td className="px-4 py-2 text-right">
                       <Button
@@ -107,7 +153,7 @@ export function DocumentList({ refreshKey }: DocumentListProps) {
                         size="icon"
                         className="h-7 w-7"
                         disabled={deletingId === doc.doc_id}
-                        onClick={() => setConfirmId(doc.doc_id)}
+                        onClick={e => { e.stopPropagation(); setConfirmId(doc.doc_id) }}
                         aria-label="Delete document"
                       >
                         <Trash2 className="h-3.5 w-3.5 text-destructive" />
@@ -116,24 +162,38 @@ export function DocumentList({ refreshKey }: DocumentListProps) {
                   )}
                 </tr>
                 {inlineError[doc.doc_id] && (
-                  <tr key={`${doc.doc_id}-err`} className="border-b last:border-0">
-                    <td colSpan={5} className="px-4 py-1 text-xs text-destructive">
+                  <tr className="border-b last:border-0">
+                    <td colSpan={6} className="px-4 py-1 text-xs text-destructive">
                       {inlineError[doc.doc_id]}
                     </td>
                   </tr>
                 )}
-              </>
+              </React.Fragment>
             ))}
           </tbody>
         </table>
       </div>
 
-      <div className="flex items-center justify-between">
-        <Button variant="ghost" size="sm" disabled={page === 1} onClick={() => setPage(p => p - 1)}>
-          <ChevronLeft className="h-4 w-4" /> Prev
+      <div className="flex items-center justify-between text-sm">
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={isPrevDisabled}
+          onClick={handlePrev}
+          aria-label="Previous page"
+        >
+          <ChevronLeft className="h-4 w-4" /> Previous
         </Button>
-        <span className="text-xs text-muted-foreground">Page {page}</span>
-        <Button variant="ghost" size="sm" disabled={!hasMore} onClick={() => setPage(p => p + 1)}>
+        <span className="text-xs text-muted-foreground">
+          Showing {docs.length} of {total} documents
+        </span>
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={isNextDisabled}
+          onClick={handleNext}
+          aria-label="Next page"
+        >
           Next <ChevronRight className="h-4 w-4" />
         </Button>
       </div>

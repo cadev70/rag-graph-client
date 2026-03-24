@@ -5,10 +5,13 @@ import {
   listsPlugin,
   quotePlugin,
   codeBlockPlugin,
+  codeMirrorPlugin, 
   thematicBreakPlugin,
   linkPlugin,
   markdownShortcutPlugin,
 } from '@mdxeditor/editor'
+import { languages } from '@codemirror/language-data'
+import { toast } from 'sonner'
 
 interface MarkdownEditorPanelProps {
   value: string
@@ -21,11 +24,20 @@ export function MarkdownEditorPanel({ value, onChange }: MarkdownEditorPanelProp
       <MDXEditor
         markdown={value}
         onChange={onChange}
+        onError={() => toast.warning('Some content could not be parsed and may not display correctly.')}
         plugins={[
           headingsPlugin(),
           listsPlugin(),
           quotePlugin(),
-          codeBlockPlugin(),
+          codeBlockPlugin({ defaultCodeBlockLanguage: 'json' }), 
+          codeMirrorPlugin({ codeBlockLanguages: {
+            js: 'javascript',
+            ts: 'typescript',
+            css: 'css',
+            html: 'html',
+            json: 'json',
+            python: 'python',
+          } }),
           thematicBreakPlugin(),
           linkPlugin(),
           markdownShortcutPlugin(),

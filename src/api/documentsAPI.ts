@@ -1,5 +1,5 @@
 import { apiClient } from './apiClient'
-import type { IngestResponse, DocumentRecord, DocumentListResponse, TagListResponse, TagUpdateResponse } from '@/types'
+import type { IngestResponse, DocumentRecord, DocumentListResponse, DocumentListParams, TagListResponse, TagUpdateResponse } from '@/types'
 
 export const documentsAPI = {
   ingest(file: File, force = false): Promise<IngestResponse> {
@@ -9,10 +9,20 @@ export const documentsAPI = {
     return apiClient.postForm<IngestResponse>('/documents', form)
   },
 
-  list(page = 1, pageSize = 20): Promise<DocumentListResponse> {
-    return apiClient.get<DocumentListResponse>(
-      `/documents?page=${page}&page_size=${pageSize}`,
-    )
+  list(params: DocumentListParams = {}, signal?: AbortSignal): Promise<DocumentListResponse> {
+    const { page = 1, pageSize = 50, tags, tagMode, filename, format, ingestedAfter, ingestedBefore } = params
+    const qs = new URLSearchParams()
+    qs.append('page', String(page))
+    qs.append('page_size', String(pageSize))
+    if (filename) qs.append('filename', filename)
+    if (format) qs.append('format', format)
+    if (ingestedAfter) qs.append('ingested_after', ingestedAfter)
+    if (ingestedBefore) qs.append('ingested_before', ingestedBefore)
+    if (tags && tags.length > 0) {
+      tags.forEach(t => qs.append('tags', t))
+      if (tagMode) qs.append('tag_mode', tagMode)
+    }
+    return apiClient.get<DocumentListResponse>(`/documents?${qs.toString()}`, signal)
   },
 
   get(docId: string): Promise<DocumentRecord> {

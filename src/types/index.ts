@@ -123,6 +123,36 @@ export interface DocumentListResponse {
   items: DocumentRecord[]
   page: number
   page_size: number
+  total: number
+}
+
+export interface DocumentListParams {
+  page?: number
+  pageSize?: number
+  tags?: string[]
+  tagMode?: 'any' | 'all'
+  filename?: string
+  format?: string
+  ingestedAfter?: string
+  ingestedBefore?: string
+}
+
+export interface DocumentFilter {
+  filename: string
+  format: string
+  tags: string[]
+  tagMode: 'any' | 'all'
+  ingestedAfter: string
+  ingestedBefore: string
+}
+
+export const DEFAULT_FILTER: DocumentFilter = {
+  filename: '',
+  format: '',
+  tags: [],
+  tagMode: 'any',
+  ingestedAfter: '',
+  ingestedBefore: '',
 }
 
 // ─── API Errors ──────────────────────────────────────────────────────────────

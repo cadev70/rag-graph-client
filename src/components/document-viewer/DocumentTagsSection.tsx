@@ -7,6 +7,7 @@ import { documentsAPI } from '@/api/documentsAPI'
 import { useRole } from '@/hooks/useRole'
 import { useAvailableTags } from '@/hooks/useAvailableTags'
 import { TagsCombobox } from '@/components/TagsCombobox'
+import { useDocumentViewerStore } from '@/stores/documentViewerStore'
 import { isApiError } from '@/types'
 import type { TagUpdateResponse } from '@/types'
 
@@ -107,6 +108,7 @@ export function DocumentTagsSection({ docId, disabled = false }: DocumentTagsSec
       setCurrentTags(result.tags)
       setIsEditing(false)
       setSaveStatus('idle')
+      useDocumentViewerStore.getState().notifyMutated()
       toast.success('Tags saved.')
     } catch (err: unknown) {
       const msg = isApiError(err)

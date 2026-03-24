@@ -44,8 +44,8 @@ async function request<T>(path: string, init: RequestInit): Promise<T> {
 }
 
 export const apiClient = {
-  get<T>(path: string): Promise<T> {
-    return request<T>(path, { method: 'GET' })
+  get<T>(path: string, signal?: AbortSignal): Promise<T> {
+    return request<T>(path, { method: 'GET', signal })
   },
 
   async getBlob(path: string, signal?: AbortSignal): Promise<{ blob: Blob; contentType: string; size: number }> {

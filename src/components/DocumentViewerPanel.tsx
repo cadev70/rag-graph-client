@@ -132,6 +132,7 @@ function DocumentViewerContent() {
       setOriginalContent(editContent)
       setIsEditMode(false)
       setIsSaving(false)
+      useDocumentViewerStore.getState().notifyMutated()
       toast.success('Document saved.')
     } catch (err: unknown) {
       setIsSaving(false)

@@ -32,10 +32,12 @@ export function DocumentDeleteButton({ docId, filename }: DocumentDeleteButtonPr
     setStatus('deleting')
     try {
       await documentsAPI.delete(docId)
+      useDocumentViewerStore.getState().notifyMutated()
       useDocumentViewerStore.getState().closeDocument()
       toast.success('Document deleted.')
     } catch (err: unknown) {
       if (isApiError(err) && err.status === 404) {
+        useDocumentViewerStore.getState().notifyMutated()
         useDocumentViewerStore.getState().closeDocument()
         toast.success('Document deleted.')
         return

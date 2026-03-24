@@ -12,8 +12,36 @@ vi.mock('@/components/DocumentList', () => ({
   DocumentList: () => <div data-testid="document-list" />,
 }))
 
+vi.mock('@/components/DocumentFilterBar', () => ({
+  DocumentFilterBar: () => <div data-testid="filter-bar" />,
+}))
+
 vi.mock('@/hooks/useRole', () => ({
   useRole: vi.fn(() => ({ isAdmin: true, isUser: false, role: 'admin' as const })),
+}))
+
+vi.mock('@/hooks/useIsMobile', () => ({
+  useIsMobile: vi.fn(() => false), // desktop by default
+}))
+
+vi.mock('@/hooks/useDocumentList', () => ({
+  useDocumentList: vi.fn(() => ({
+    docs: [],
+    total: 0,
+    page: 1,
+    pageSize: 50,
+    loading: false,
+    error: null,
+    filter: { filename: '', format: '', tags: [], tagMode: 'any', ingestedAfter: '', ingestedBefore: '' },
+    setFilter: vi.fn(),
+    clearFilters: vi.fn(),
+    goToPage: vi.fn(),
+    refresh: vi.fn(),
+  })),
+}))
+
+vi.mock('@/hooks/useAvailableTags', () => ({
+  useAvailableTags: vi.fn(() => ({ availableTags: [], loading: false, fetchError: false })),
 }))
 
 vi.mock('@mdxeditor/editor', () => ({
@@ -67,26 +95,25 @@ beforeEach(async () => {
 // ── New Markdown button and view switch ───────────────────────────────────────
 
 describe('DocumentsPage — New Markdown button', () => {
-  it('shows "New Markdown" button for admin users', () => {
+  it('shows "New Markdown File" button for admin users', () => {
     render(<DocumentsPage />)
-    expect(screen.getByRole('button', { name: /new markdown/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /new markdown file/i })).toBeInTheDocument()
   })
 
-  it('does not show "New Markdown" button for non-admin users', async () => {
+  it('does not show "New Markdown File" button for non-admin users', async () => {
     const { useRole } = await import('@/hooks/useRole')
     vi.mocked(useRole).mockReturnValue({ isAdmin: false, isUser: true, role: 'user' })
     render(<DocumentsPage />)
-    expect(screen.queryByRole('button', { name: /new markdown/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /new markdown file/i })).not.toBeInTheDocument()
     vi.mocked(useRole).mockReturnValue({ isAdmin: true, isUser: false, role: 'admin' })
   })
 
-  it('switches to creation view when "New Markdown" is clicked', () => {
+  it('shows editor panel when "New Markdown File" is clicked (desktop split layout)', () => {
     render(<DocumentsPage />)
-    fireEvent.click(screen.getByRole('button', { name: /new markdown/i }))
+    fireEvent.click(screen.getByRole('button', { name: /new markdown file/i }))
     expect(screen.getByTestId('mdx-editor')).toBeInTheDocument()
-    expect(screen.queryByTestId('file-upload')).not.toBeInTheDocument()
-    expect(screen.queryByTestId('document-list')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /new markdown/i })).not.toBeInTheDocument()
+    // In desktop split layout, document list remains visible alongside editor
+    expect(screen.getByTestId('document-list')).toBeInTheDocument()
   })
 })
 
@@ -98,7 +125,7 @@ describe('DocumentsPage — save flow', () => {
     ingest.mockResolvedValue({ doc_id: 'id1', filename: 'guide.md', chunk_count: 1, status: 'indexed' })
 
     render(<DocumentsPage />)
-    fireEvent.click(screen.getByRole('button', { name: /new markdown/i }))
+    fireEvent.click(screen.getByRole('button', { name: /new markdown file/i }))
     fireEvent.change(screen.getByTestId('mdx-editor'), { target: { value: '# My Guide' } })
     fireEvent.change(screen.getByRole('textbox', { name: /filename/i }), { target: { value: 'guide.md' } })
     fireEvent.click(screen.getByRole('button', { name: /save document/i }))
@@ -111,18 +138,17 @@ describe('DocumentsPage — save flow', () => {
     })
   })
 
-  it('returns to Documents view and shows success toast after successful save', async () => {
+  it('closes editor and shows success toast after successful save', async () => {
     const ingest = await getIngestMock()
     ingest.mockResolvedValue({ doc_id: 'id1', filename: 'untitled.md', chunk_count: 0, status: 'indexed' })
 
     render(<DocumentsPage />)
-    fireEvent.click(screen.getByRole('button', { name: /new markdown/i }))
+    fireEvent.click(screen.getByRole('button', { name: /new markdown file/i }))
     fireEvent.change(screen.getByTestId('mdx-editor'), { target: { value: 'content' } })
     fireEvent.click(screen.getByRole('button', { name: /save document/i }))
 
     await waitFor(() => expect(mockToastSuccess).toHaveBeenCalled())
     expect(screen.queryByTestId('mdx-editor')).not.toBeInTheDocument()
-    expect(screen.getByTestId('document-list')).toBeInTheDocument()
   })
 
   it('keeps creation view with content and shows error toast on save failure', async () => {
@@ -130,7 +156,7 @@ describe('DocumentsPage — save flow', () => {
     ingest.mockRejectedValue({ detail: 'Server error' })
 
     render(<DocumentsPage />)
-    fireEvent.click(screen.getByRole('button', { name: /new markdown/i }))
+    fireEvent.click(screen.getByRole('button', { name: /new markdown file/i }))
     fireEvent.change(screen.getByTestId('mdx-editor'), { target: { value: '# Content' } })
     fireEvent.click(screen.getByRole('button', { name: /save document/i }))
 
@@ -142,28 +168,26 @@ describe('DocumentsPage — save flow', () => {
 // ── Cancel and discard flows ──────────────────────────────────────────────────
 
 describe('DocumentsPage — cancel and discard flows', () => {
-  it('returns to Documents view immediately when editor is empty', () => {
+  it('closes editor immediately when editor is empty', () => {
     render(<DocumentsPage />)
-    fireEvent.click(screen.getByRole('button', { name: /new markdown/i }))
+    fireEvent.click(screen.getByRole('button', { name: /new markdown file/i }))
     fireEvent.click(screen.getByRole('button', { name: /cancel/i }))
     expect(screen.queryByTestId('mdx-editor')).not.toBeInTheDocument()
-    expect(screen.getByTestId('document-list')).toBeInTheDocument()
   })
 
-  it('shows discard dialog with non-empty content; confirming returns to Documents view', async () => {
+  it('shows discard dialog with non-empty content; confirming closes editor', async () => {
     render(<DocumentsPage />)
-    fireEvent.click(screen.getByRole('button', { name: /new markdown/i }))
+    fireEvent.click(screen.getByRole('button', { name: /new markdown file/i }))
     fireEvent.change(screen.getByTestId('mdx-editor'), { target: { value: 'draft content' } })
     fireEvent.click(screen.getByRole('button', { name: /cancel/i }))
     await waitFor(() => expect(screen.getByRole('dialog')).toBeInTheDocument())
     fireEvent.click(screen.getByRole('button', { name: /discard changes/i }))
     await waitFor(() => expect(screen.queryByTestId('mdx-editor')).not.toBeInTheDocument())
-    expect(screen.getByTestId('document-list')).toBeInTheDocument()
   })
 
   it('keeps creation view when discard dialog is dismissed', async () => {
     render(<DocumentsPage />)
-    fireEvent.click(screen.getByRole('button', { name: /new markdown/i }))
+    fireEvent.click(screen.getByRole('button', { name: /new markdown file/i }))
     fireEvent.change(screen.getByTestId('mdx-editor'), { target: { value: 'draft content' } })
     fireEvent.click(screen.getByRole('button', { name: /cancel/i }))
     await waitFor(() => expect(screen.getByRole('dialog')).toBeInTheDocument())
