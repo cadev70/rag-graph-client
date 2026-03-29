@@ -124,7 +124,7 @@ function DocumentViewerContent() {
     setIsSaving(true)
     try {
       const file = new File([editContent], activeFilename, { type: 'text/markdown' })
-      await documentsAPI.update(activeDocId, file)
+      const result = await documentsAPI.update(activeDocId, file)
       setContent((prev) => {
         if (!prev || prev.format !== 'md') return prev
         return { ...prev, text: editContent }
@@ -132,7 +132,11 @@ function DocumentViewerContent() {
       setOriginalContent(editContent)
       setIsEditMode(false)
       setIsSaving(false)
-      useDocumentViewerStore.getState().notifyMutated()
+      const store = useDocumentViewerStore.getState()
+      if (result.doc_id !== activeDocId) {
+        store.openDocument(result.doc_id, result.filename)
+      }
+      store.notifyMutated()
       toast.success('Document saved.')
     } catch (err: unknown) {
       setIsSaving(false)
