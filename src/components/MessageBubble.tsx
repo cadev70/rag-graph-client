@@ -1,6 +1,9 @@
 import { memo, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import rehypeHighlight from 'rehype-highlight'
+import rehypeKatex from 'rehype-katex'
+import remarkMath from 'remark-math'
+import 'katex/dist/katex.min.css'
 import { Copy, Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { SourceCitations } from './SourceCitations'
@@ -100,7 +103,7 @@ export const MessageBubble = memo(function MessageBubble({
             </div>
           )}
           <div className="prose prose-sm dark:prose-invert max-w-none">
-            <ReactMarkdown rehypePlugins={[rehypeHighlight]}>
+            <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeHighlight, rehypeKatex]}>
               {message.content}
             </ReactMarkdown>
           </div>
