@@ -80,7 +80,7 @@ export function SessionPanel({ onSessionSelect }: SessionPanelProps) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between p-3 border-b">
-        <span className="text-sm font-semibold">Sessions</span>
+        <span className="font-semibold">Sessions</span>
         <Button
           size="sm"
           variant="ghost"
@@ -117,7 +117,7 @@ export function SessionPanel({ onSessionSelect }: SessionPanelProps) {
                   }}
                 >
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm truncate w-47">{session.display_name}</p>
+                    <p className="truncate w-47">{session.display_name}</p>
                     <p className="text-[11px] text-muted-foreground truncate">
                       {formatDistanceToNow(new Date(session.created_at), { addSuffix: true })}
                     </p>

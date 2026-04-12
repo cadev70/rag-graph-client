@@ -107,7 +107,7 @@ export function MessageInput({
                 disabled={isStreaming}
                 placeholder="default"
                 className={cn(
-                  'w-20 rounded-md border bg-background px-2 py-1 text-sm outline-none',
+                  'w-20 rounded-md border bg-background px-2 py-1 outline-none',
                   'focus:ring-1 focus:ring-ring',
                   'disabled:opacity-50',
                   !topKValid && 'border-destructive',
@@ -146,7 +146,7 @@ export function MessageInput({
             rows={1}
             className={cn(
               'flex-1 resize-none bg-transparent',
-              'text-sm leading-relaxed min-h-[24px] max-h-[200px] outline-none',
+              'leading-relaxed min-h-[24px] max-h-[200px] outline-none',
               'placeholder:text-muted-foreground',
               'disabled:opacity-50',
             )}

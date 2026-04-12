@@ -40,7 +40,7 @@ export function NavBar({ onMenuClick }: NavBarProps) {
         </Button>
       )}
 
-      <span className="font-semibold text-sm mr-2 hidden sm:block">
+      <span className="font-semibold mr-2 hidden sm:block">
         RAG Agent
       </span>
 
@@ -49,7 +49,7 @@ export function NavBar({ onMenuClick }: NavBarProps) {
           to="/chat"
           className={({ isActive }) =>
             cn(
-              'flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+              'flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition-colors',
               isActive
                 ? 'bg-secondary text-secondary-foreground'
                 : 'text-muted-foreground hover:text-foreground hover:bg-secondary/50',
@@ -64,7 +64,7 @@ export function NavBar({ onMenuClick }: NavBarProps) {
           to="/documents"
           className={({ isActive }) =>
             cn(
-              'flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+              'flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition-colors',
               isActive
                 ? 'bg-secondary text-secondary-foreground'
                 : 'text-muted-foreground hover:text-foreground hover:bg-secondary/50',
@@ -78,7 +78,7 @@ export function NavBar({ onMenuClick }: NavBarProps) {
 
       <div className="ml-auto flex items-center gap-1">
         {claims && (
-          <div className="hidden sm:flex items-center gap-2 text-sm text-muted-foreground">
+          <div className="hidden sm:flex items-center gap-2 text-muted-foreground">
             <span className="max-w-[160px] truncate">{claims.sub}</span>
             <Badge variant={claims.role === 'admin' ? 'default' : 'secondary'}>
               {claims.role}

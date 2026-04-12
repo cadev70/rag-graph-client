@@ -75,7 +75,7 @@ export function DocumentsPage() {
       {isUploading && (
         <section className="rounded-lg border p-4">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-sm font-medium">Upload Document</h2>
+            <h2 className="font-medium">Upload Document</h2>
             <Button
               size="icon"
               variant="ghost"

@@ -21,7 +21,7 @@ export function DownloadPrompt({ filename, mimeType, size, onDownload }: Downloa
     <div className="flex flex-col items-center justify-center h-full gap-4 p-8 text-center">
       <FileText className="h-12 w-12 text-muted-foreground opacity-50" />
       <div className="space-y-1">
-        <p className="text-sm font-medium truncate max-w-xs">{filename}</p>
+        <p className="font-medium truncate max-w-xs">{filename}</p>
         <p className="text-xs text-muted-foreground">
           {ext && <span className="mr-2">{ext}</span>}
           {formatSize(size)}

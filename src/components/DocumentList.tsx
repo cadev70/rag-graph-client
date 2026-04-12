@@ -109,7 +109,7 @@ export function DocumentList({
   return (
     <div className="space-y-3" ref={containerRef}>
       <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full text-sm">
+        <table className="w-full">
           <thead>
             <tr className="border-b bg-muted/40">
               <th className="px-4 py-2 text-left font-medium">Filename</th>
@@ -174,7 +174,7 @@ export function DocumentList({
         </table>
       </div>
 
-      <div className="flex items-center justify-between text-sm">
+      <div className="flex items-center justify-between">
         <Button
           variant="ghost"
           size="sm"

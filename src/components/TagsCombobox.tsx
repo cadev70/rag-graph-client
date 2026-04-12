@@ -64,7 +64,7 @@ export function TagsCombobox({
           aria-label="Tags filter"
           onClick={() => !disabled && setOpen(true)}
           className={cn(
-            'flex min-h-8 flex-wrap items-center gap-1 rounded-md border bg-background px-2 py-1 text-sm',
+            'flex min-h-8 flex-wrap items-center gap-1 rounded-md border bg-background px-2 py-1',
             'cursor-pointer focus-within:ring-1 focus-within:ring-ring',
             disabled && 'cursor-not-allowed opacity-50',
           )}

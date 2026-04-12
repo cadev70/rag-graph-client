@@ -77,7 +77,7 @@ export function NewMarkdownPanel({ onCreated, onClose }: NewMarkdownPanelProps) 
               setFilename(e.target.value)
               if (filenameError) setFilenameError(null)
             }}
-            className="w-full text-sm font-medium bg-transparent border-none outline-none truncate"
+            className="w-full font-medium bg-transparent border-none outline-none truncate"
             aria-label="Filename"
             aria-invalid={!!filenameError}
           />

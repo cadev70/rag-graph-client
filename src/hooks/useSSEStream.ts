@@ -2,14 +2,16 @@ import { useCallback, useRef, useState } from 'react'
 import { agentAPI } from '@/api/agentAPI'
 import { handle401 } from '@/api/authInterceptor'
 import { useHistoryStore } from '@/stores/historyStore'
-import type { DoneEvent, RetrievalOptions, StreamStatus } from '@/types'
+import type { DoneEvent, RetrievalOptions, StreamStatus, ThinkingBlock } from '@/types'
 
 const MAX_RETRIES = 3
 const RETRY_DELAY_MS = 1000
 
 interface SSEStreamState {
   status: StreamStatus
+  thinkingStep: string | null
   thinkingDetail: string | null
+  thinkingBlocks: ThinkingBlock[]
   partialContent: string
   retryCount: number
   error: string | null
@@ -23,7 +25,9 @@ interface UseSSEStreamResult extends SSEStreamState {
 export function useSSEStream(): UseSSEStreamResult {
   const [state, setState] = useState<SSEStreamState>({
     status: 'idle',
+    thinkingStep: null,
     thinkingDetail: null,
+    thinkingBlocks: [],
     partialContent: '',
     retryCount: 0,
     error: null,
@@ -36,6 +40,9 @@ export function useSSEStream(): UseSSEStreamResult {
   const rafRef = useRef<number | null>(null)
   const doneCommittedRef = useRef(false)
   const partialContentRef = useRef('') // mirrors state for stopStream
+  const thinkingBlocksRef = useRef<ThinkingBlock[]>([])
+  const thoughtBufferRef = useRef<string>('')  // accumulated content for current block between rAF flushes
+  const thoughtRafRef = useRef<number | null>(null)
 
   const flushTokens = useCallback(() => {
     setState(prev => ({ ...prev, partialContent: tokenBufferRef.current }))
@@ -43,15 +50,28 @@ export function useSSEStream(): UseSSEStreamResult {
     rafRef.current = null
   }, [])
 
+  const flushThoughtTokens = useCallback(() => {
+    const blocks = thinkingBlocksRef.current
+    if (blocks.length === 0) return
+    const updated = [...blocks]
+    updated[updated.length - 1] = { ...updated[updated.length - 1], content: thoughtBufferRef.current }
+    thinkingBlocksRef.current = updated
+    setState(prev => ({ ...prev, thinkingBlocks: updated }))
+    thoughtRafRef.current = null
+  }, [])
+
   const startStream = useCallback((sessionId: string, query: string, options?: RetrievalOptions) => {
     // Abort any active stream
     abortRef.current?.abort()
     if (rafRef.current) cancelAnimationFrame(rafRef.current)
+    if (thoughtRafRef.current) cancelAnimationFrame(thoughtRafRef.current)
 
     // Reset for new turn
     tokenBufferRef.current = ''
     doneCommittedRef.current = false
     partialContentRef.current = ''
+    thinkingBlocksRef.current = []
+    thoughtBufferRef.current = ''
     optionsRef.current = options
 
     const controller = new AbortController()
@@ -59,7 +79,9 @@ export function useSSEStream(): UseSSEStreamResult {
 
     setState({
       status: 'thinking',
+      thinkingStep: null,
       thinkingDetail: null,
+      thinkingBlocks: [],
       partialContent: '',
       retryCount: 0,
       error: null,
@@ -77,7 +99,37 @@ export function useSSEStream(): UseSSEStreamResult {
           },
           {
             onThinking(ev) {
-              setState(prev => ({ ...prev, status: 'thinking', thinkingDetail: ev.detail }))
+              // Flush any pending thought tokens into the previous block before starting a new one
+              if (thoughtRafRef.current) {
+                cancelAnimationFrame(thoughtRafRef.current)
+                thoughtRafRef.current = null
+                const blocks = thinkingBlocksRef.current
+                if (blocks.length > 0) {
+                  const updated = [...blocks]
+                  updated[updated.length - 1] = { ...updated[updated.length - 1], content: thoughtBufferRef.current }
+                  thinkingBlocksRef.current = updated
+                }
+              }
+              thoughtBufferRef.current = ''
+              thinkingBlocksRef.current = [...thinkingBlocksRef.current, { step: ev.step, detail: ev.detail, content: '' }]
+              setState(prev => ({
+                ...prev,
+                status: 'thinking',
+                thinkingStep: ev.step,
+                thinkingDetail: ev.detail,
+                thinkingBlocks: thinkingBlocksRef.current,
+              }))
+            },
+
+            onThoughtToken(ev) {
+              // If tokens arrive before any thinking event, create a default block
+              if (thinkingBlocksRef.current.length === 0) {
+                thinkingBlocksRef.current = [{ step: 'reasoning', detail: '', content: '' }]
+              }
+              thoughtBufferRef.current += ev.content
+              if (!thoughtRafRef.current) {
+                thoughtRafRef.current = requestAnimationFrame(flushThoughtTokens)
+              }
             },
 
             onToken(ev) {
@@ -94,12 +146,26 @@ export function useSSEStream(): UseSSEStreamResult {
               if (doneCommittedRef.current) return // idempotency guard
               doneCommittedRef.current = true
 
+              // Flush any unflushed thought tokens into the last block before committing
+              if (thoughtRafRef.current) {
+                cancelAnimationFrame(thoughtRafRef.current)
+                thoughtRafRef.current = null
+                const blocks = thinkingBlocksRef.current
+                if (blocks.length > 0) {
+                  const updated = [...blocks]
+                  updated[updated.length - 1] = { ...updated[updated.length - 1], content: thoughtBufferRef.current }
+                  thinkingBlocksRef.current = updated
+                }
+              }
+
+              const committedBlocks = thinkingBlocksRef.current
               const message = {
                 id: crypto.randomUUID(),
                 role: 'assistant' as const,
                 content: ev.answer || tokenBufferRef.current,
                 grounded: ev.grounded,
                 sources: ev.sources,
+                ...(committedBlocks.length > 0 ? { thinkingBlocks: committedBlocks } : {}),
                 ...(ev.status === 'awaiting_confirmation' && ev.content
                   ? { awaitingContent: ev.content }
                   : {}),
@@ -107,12 +173,17 @@ export function useSSEStream(): UseSSEStreamResult {
               useHistoryStore.getState().appendMessage(sessionId, message)
 
               if (rafRef.current) cancelAnimationFrame(rafRef.current)
+              if (thoughtRafRef.current) cancelAnimationFrame(thoughtRafRef.current)
               tokenBufferRef.current = ''
               partialContentRef.current = ''
+              thinkingBlocksRef.current = []
+              thoughtBufferRef.current = ''
 
               setState({
                 status: 'done',
+                thinkingStep: null,
                 thinkingDetail: null,
+                thinkingBlocks: [],
                 partialContent: '',
                 retryCount: attempt,
                 error: null,
@@ -153,13 +224,17 @@ export function useSSEStream(): UseSSEStreamResult {
     }
 
     void run(0)
-  }, [flushTokens])
+  }, [flushTokens, flushThoughtTokens])
 
   const stopStream = useCallback(() => {
     abortRef.current?.abort()
     if (rafRef.current) {
       cancelAnimationFrame(rafRef.current)
       rafRef.current = null
+    }
+    if (thoughtRafRef.current) {
+      cancelAnimationFrame(thoughtRafRef.current)
+      thoughtRafRef.current = null
     }
     // Read directly from tokenBufferRef — rAF may not have flushed yet
     setState(prev => ({

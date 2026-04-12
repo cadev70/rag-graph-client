@@ -13,15 +13,13 @@ export const StreamingMessage = memo(function StreamingMessage({
   if (!content && status !== 'streaming') return null
 
   return (
-    <div className="flex justify-start px-4 py-2">
-      <div className="max-w-[80%] px-1">
-        <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-muted-foreground">
-          {content}
-          {status === 'streaming' && (
-            <span className="inline-block w-0.5 h-4 bg-muted-foreground align-text-bottom animate-pulse ml-0.5" />
-          )}
-        </pre>
-      </div>
+    <div className="py-2">
+      <pre className="whitespace-pre-wrap font-sans leading-relaxed text-muted-foreground">
+        {content}
+        {status === 'streaming' && (
+          <span className="inline-block w-0.5 h-4 bg-muted-foreground align-text-bottom animate-pulse ml-0.5" />
+        )}
+      </pre>
     </div>
   )
 })

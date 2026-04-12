@@ -57,7 +57,7 @@ export function AuthCallbackPage() {
   return (
     <div className="flex h-screen flex-col items-center justify-center gap-3 text-muted-foreground">
       <Loader2 className="h-8 w-8 animate-spin" />
-      <p className="text-sm">Signing you in…</p>
+      <p>Signing you in…</p>
     </div>
   )
 }

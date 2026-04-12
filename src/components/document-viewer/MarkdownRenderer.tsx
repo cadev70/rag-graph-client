@@ -12,7 +12,7 @@ interface MarkdownRendererProps {
 export function MarkdownRenderer({ text }: MarkdownRendererProps) {
   return (
     <ScrollArea className="h-full">
-      <div className="prose prose-sm dark:prose-invert max-w-none p-4">
+      <div className="prose dark:prose-invert max-w-none p-4">
         <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeHighlight, rehypeKatex]}>
           {text}
         </ReactMarkdown>

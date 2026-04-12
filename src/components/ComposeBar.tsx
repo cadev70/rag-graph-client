@@ -11,7 +11,7 @@ export function ComposeBar({ selectedCount, onCompose, onClear }: ComposeBarProp
   if (selectedCount === 0) return null
 
   return (
-    <div className="flex items-center justify-between px-4 py-2 bg-muted/50 border-t text-sm">
+    <div className="flex items-center justify-between px-4 py-2 bg-muted/50 border-t">
       <span className="text-muted-foreground">
         {selectedCount} {selectedCount === 1 ? 'message' : 'messages'} selected
       </span>

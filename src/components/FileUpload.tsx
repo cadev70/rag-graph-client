@@ -81,7 +81,7 @@ export function FileUpload({ onUploaded, disabled }: FileUploadProps) {
         onClick={() => inputRef.current?.click()}
       >
         <Upload className="mx-auto h-8 w-8 text-muted-foreground mb-2" />
-        <p className="text-sm font-medium">Drop files here or click to browse</p>
+        <p className="font-medium">Drop files here or click to browse</p>
         <p className="text-xs text-muted-foreground mt-1">Accepted: {ACCEPTED_LABEL}</p>
       </div>
 
@@ -98,7 +98,7 @@ export function FileUpload({ onUploaded, disabled }: FileUploadProps) {
       {files.length > 0 && (
         <ul className="space-y-2">
           {files.map((f, i) => (
-            <li key={i} className="flex items-center gap-2 text-sm p-2 rounded border">
+            <li key={i} className="flex items-center gap-2 p-2 rounded border">
               {f.status === 'uploading' && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground shrink-0" />}
               {f.status === 'done' && <CheckCircle className="h-4 w-4 text-green-500 shrink-0" />}
               {f.status === 'error' && <XCircle className="h-4 w-4 text-destructive shrink-0" />}

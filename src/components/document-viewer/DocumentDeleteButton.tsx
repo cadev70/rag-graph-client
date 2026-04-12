@@ -75,7 +75,7 @@ export function DocumentDeleteButton({ docId, filename }: DocumentDeleteButtonPr
               deleted.
             </DialogDescription>
           </DialogHeader>
-          <p className="text-sm break-all">{filename}</p>
+          <p className="break-all">{filename}</p>
           <DialogFooter>
             <Button variant="outline" onClick={() => setStatus('closed')}>
               Cancel

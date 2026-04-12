@@ -63,7 +63,7 @@ export function FilenamePromptDialog({ open, onConfirm, onDismiss }: FilenamePro
               if (validationError) setValidationError(null)
             }}
             onKeyDown={(e) => { if (e.key === 'Enter') handleConfirm() }}
-            className="border rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            className="border rounded px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-ring"
             aria-invalid={!!validationError}
           />
           {validationError && (

@@ -7,6 +7,7 @@ import 'katex/dist/katex.min.css'
 import { Copy, Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { SourceCitations } from './SourceCitations'
+import { ReasoningBlocks } from './ReasoningBlocks'
 import { cn } from '@/lib/utils'
 import type { Message } from '@/types'
 
@@ -41,17 +42,13 @@ export const MessageBubble = memo(function MessageBubble({
 
   return (
     <div
-      className={cn(
-        'flex px-4 py-2',
-        isUser ? 'justify-end' : 'justify-start',
-        selectionMode && 'cursor-pointer',
-      )}
+      className={cn('py-2', selectionMode && 'cursor-pointer')}
       onClick={handleClick}
     >
       {isUser ? (
         <div
           className={cn(
-            'relative max-w-[80%] rounded-2xl bg-secondary px-4 py-3',
+            'relative rounded-2xl bg-secondary px-4 py-3',
             selectionMode && !isSelected && 'opacity-60',
             isSelected && 'ring-2 ring-primary',
           )}
@@ -64,7 +61,7 @@ export const MessageBubble = memo(function MessageBubble({
               {selectionIndex}
             </span>
           )}
-          <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+          <p className="whitespace-pre-wrap">{message.content}</p>
           <div className="flex items-center justify-end mt-1">
             <Button
               variant="ghost"
@@ -83,7 +80,7 @@ export const MessageBubble = memo(function MessageBubble({
       ) : (
         <div
           className={cn(
-            'relative max-w-[80%] group',
+            'relative group',
             selectionMode && !isSelected && 'opacity-60',
             isSelected && 'rounded-lg ring-2 ring-primary px-2 py-1',
           )}
@@ -96,13 +93,16 @@ export const MessageBubble = memo(function MessageBubble({
               {selectionIndex}
             </span>
           )}
+          {message.thinkingBlocks && message.thinkingBlocks.length > 0 && (
+            <ReasoningBlocks blocks={message.thinkingBlocks} />
+          )}
           {message.awaitingContent && (
             <div className="mb-3 rounded-md border border-border bg-muted/30 px-3 py-2">
               <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide mb-1.5">Revised content</p>
-              <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed">{message.awaitingContent}</pre>
+              <pre className="whitespace-pre-wrap font-sans leading-relaxed">{message.awaitingContent}</pre>
             </div>
           )}
-          <div className="prose prose-sm dark:prose-invert max-w-none">
+          <div className="prose dark:prose-invert max-w-none">
             <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeHighlight, rehypeKatex]}>
               {message.content}
             </ReactMarkdown>

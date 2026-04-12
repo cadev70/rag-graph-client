@@ -47,7 +47,7 @@ export function AppShell() {
         {/* Mobile drawer — chat only */}
         {isChat && (
           <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
-            <SheetContent side="left" className="w-64 p-0">
+            <SheetContent side="left" className="w-64 p-0 [&>button:last-child]:hidden">
               <SessionPanel onSessionSelect={() => setDrawerOpen(false)} />
             </SheetContent>
           </Sheet>

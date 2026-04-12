@@ -35,7 +35,7 @@ export function DocumentFilterBar({ filter, availableTags, tagsLoading, onChange
             placeholder="Search filename…"
             value={filter.filename}
             onChange={e => onChange({ filename: e.target.value })}
-            className="h-8 rounded-md border bg-background px-3 py-1 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="h-8 rounded-md border bg-background px-3 py-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           />
         </div>
 
@@ -46,7 +46,7 @@ export function DocumentFilterBar({ filter, availableTags, tagsLoading, onChange
             aria-label="Format"
             value={filter.format}
             onChange={e => onChange({ format: e.target.value })}
-            className="h-8 rounded-md border bg-background px-2 py-1 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="h-8 rounded-md border bg-background px-2 py-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           >
             <option value="">All formats</option>
             {FORMAT_OPTIONS.map(f => (
@@ -78,7 +78,7 @@ export function DocumentFilterBar({ filter, availableTags, tagsLoading, onChange
               const val = e.target.value
               onChange({ ingestedAfter: val ? `${val}T00:00:00Z` : '' })
             }}
-            className="h-8 rounded-md border bg-background px-2 py-1 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="h-8 rounded-md border bg-background px-2 py-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           />
         </div>
 
@@ -92,7 +92,7 @@ export function DocumentFilterBar({ filter, availableTags, tagsLoading, onChange
               const val = e.target.value
               onChange({ ingestedBefore: val ? `${val}T23:59:59Z` : '' })
             }}
-            className="h-8 rounded-md border bg-background px-2 py-1 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            className="h-8 rounded-md border bg-background px-2 py-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           />
         </div>
 
