@@ -1,8 +1,10 @@
-import { Search, CheckCircle, Edit3, Shield, Loader2 } from 'lucide-react'
+import { Brain, Search, CheckCircle, Edit3, Shield, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { StreamStatus } from '@/types'
 
 const STEP_ICONS: Record<string, React.ReactNode> = {
+  reasoning:  <Brain className="h-3.5 w-3.5" />,
+  generating: <Edit3 className="h-3.5 w-3.5" />,
   retrieving: <Search className="h-3.5 w-3.5" />,
   grading:    <CheckCircle className="h-3.5 w-3.5" />,
   rewriting:  <Edit3 className="h-3.5 w-3.5" />,
@@ -11,11 +13,12 @@ const STEP_ICONS: Record<string, React.ReactNode> = {
 
 interface ThinkingIndicatorProps {
   status: StreamStatus
+  thinkingStep: string | null
   thinkingDetail: string | null
   retryCount: number
 }
 
-export function ThinkingIndicator({ status, thinkingDetail, retryCount }: ThinkingIndicatorProps) {
+export function ThinkingIndicator({ status, thinkingStep, thinkingDetail, retryCount }: ThinkingIndicatorProps) {
   if (status === 'idle' || status === 'done' || status === 'error') return null
 
   if (status === 'retrying') {
@@ -29,8 +32,7 @@ export function ThinkingIndicator({ status, thinkingDetail, retryCount }: Thinki
 
   if (!thinkingDetail) return null
 
-  // Try to extract step name from detail
-  const stepKey = Object.keys(STEP_ICONS).find(k => thinkingDetail.toLowerCase().includes(k))
+  const icon = (thinkingStep && STEP_ICONS[thinkingStep]) ?? <Loader2 className="h-3.5 w-3.5 animate-spin" />
 
   return (
     <div
@@ -39,7 +41,7 @@ export function ThinkingIndicator({ status, thinkingDetail, retryCount }: Thinki
         'animate-pulse',
       )}
     >
-      {stepKey ? STEP_ICONS[stepKey] : <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+      {icon}
       {thinkingDetail}
     </div>
   )

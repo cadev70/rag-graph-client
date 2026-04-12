@@ -1,15 +1,16 @@
 import { fetchEventSource } from '@microsoft/fetch-event-source'
 import { useAuthStore } from '@/stores/authStore'
 import { handle401, handleTokenRefresh } from '@/api/authInterceptor'
-import type { ChatRequest, AgentResponse, ThinkingEvent, TokenEvent, DoneEvent, ErrorEvent } from '@/types'
+import type { ChatRequest, AgentResponse, ThinkingEvent, ThoughtTokenEvent, TokenEvent, DoneEvent, ErrorEvent } from '@/types'
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000/v1'
 
 export interface SSEStreamCallbacks {
-  onThinking: (event: ThinkingEvent) => void
-  onToken:    (event: TokenEvent) => void
-  onDone:     (event: DoneEvent) => void
-  onError:    (event: ErrorEvent) => void
+  onThinking:     (event: ThinkingEvent) => void
+  onThoughtToken: (event: ThoughtTokenEvent) => void
+  onToken:        (event: TokenEvent) => void
+  onDone:         (event: DoneEvent) => void
+  onError:        (event: ErrorEvent) => void
 }
 
 export const agentAPI = {
@@ -67,10 +68,11 @@ export const agentAPI = {
           // Route by SSE event name first; fall back to a "type" field in the payload
           const eventType = ev.event || (parsed['type'] as string)
           switch (eventType) {
-            case 'thinking': callbacks.onThinking(parsed as unknown as ThinkingEvent); break
-            case 'token':    callbacks.onToken(parsed as unknown as TokenEvent);       break
-            case 'done':     callbacks.onDone(parsed as unknown as DoneEvent);         break
-            case 'error':    callbacks.onError(parsed as unknown as ErrorEvent);       break
+            case 'thinking':     callbacks.onThinking(parsed as unknown as ThinkingEvent);         break
+            case 'thought_token': callbacks.onThoughtToken(parsed as unknown as ThoughtTokenEvent); break
+            case 'token':        callbacks.onToken(parsed as unknown as TokenEvent);               break
+            case 'done':         callbacks.onDone(parsed as unknown as DoneEvent);                 break
+            case 'error':        callbacks.onError(parsed as unknown as ErrorEvent);               break
           }
         } catch {
           // Ignore unparseable messages

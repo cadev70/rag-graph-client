@@ -53,6 +53,7 @@ describe('useSSEStream', () => {
       capturedCallbacks?.onThinking({ type: 'thinking', step: 'retrieving', detail: 'Searching docs' })
     })
     expect(result.current.status).toBe('thinking')
+    expect(result.current.thinkingStep).toBe('retrieving')
     expect(result.current.thinkingDetail).toBe('Searching docs')
 
     act(() => {
@@ -69,6 +70,47 @@ describe('useSSEStream', () => {
       })
     })
     await waitFor(() => expect(result.current.status).toBe('done'))
+    expect(result.current.thinkingStep).toBeNull()
+    expect(result.current.thinkingDetail).toBeNull()
+  })
+
+  it('updates thinkingStep on consecutive thinking events without de-duplication', async () => {
+    let capturedCallbacks: SSEStreamCallbacks | undefined
+
+    mockStream.mockImplementation(
+      async (_req: unknown, callbacks: SSEStreamCallbacks, _signal: AbortSignal) => {
+        capturedCallbacks = callbacks
+      },
+    )
+
+    const { useSSEStream } = await import('../useSSEStream')
+    const { result } = renderHook(() => useSSEStream())
+
+    act(() => {
+      result.current.startStream('sess-1', 'hello')
+    })
+
+    await waitFor(() => expect(mockStream).toHaveBeenCalledOnce())
+
+    act(() => {
+      capturedCallbacks?.onThinking({ type: 'thinking', step: 'reasoning', detail: 'Deciding next action' })
+    })
+    expect(result.current.thinkingStep).toBe('reasoning')
+    expect(result.current.thinkingDetail).toBe('Deciding next action')
+
+    // Second thinking event with a different step — should replace, not deduplicate
+    act(() => {
+      capturedCallbacks?.onThinking({ type: 'thinking', step: 'retrieving', detail: 'Searching docs' })
+    })
+    expect(result.current.thinkingStep).toBe('retrieving')
+    expect(result.current.thinkingDetail).toBe('Searching docs')
+
+    // Third thinking event with the same step as first — still updates
+    act(() => {
+      capturedCallbacks?.onThinking({ type: 'thinking', step: 'reasoning', detail: 'Deciding again' })
+    })
+    expect(result.current.thinkingStep).toBe('reasoning')
+    expect(result.current.thinkingDetail).toBe('Deciding again')
   })
 
   it('stopStream aborts and preserves partialContent', async () => {

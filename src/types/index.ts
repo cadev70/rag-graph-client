@@ -53,6 +53,12 @@ export interface SourceRef {
   score: number
 }
 
+export interface ThinkingBlock {
+  step: string
+  detail: string   // status label text from the thinking event
+  content: string  // accumulated thought_token chain-of-thought content
+}
+
 export interface Message {
   id: string
   role: 'user' | 'assistant'
@@ -60,15 +66,17 @@ export interface Message {
   grounded?: boolean
   sources?: SourceRef[]
   awaitingContent?: string  // document content pending user confirmation
+  thinkingBlocks?: ThinkingBlock[]
 }
 
 // ─── SSE Events ──────────────────────────────────────────────────────────────
 
-export type ThinkingEvent = { type: 'thinking'; step: string; detail: string }
-export type TokenEvent    = { type: 'token';    token: string }
-export type DoneEvent     = { type: 'done';     answer: string; grounded: boolean; sources: SourceRef[]; status?: string; content?: string; filename?: string; chunk_count?: number; storage_path?: string }
-export type ErrorEvent    = { type: 'error';    detail: string }
-export type SSEEvent = ThinkingEvent | TokenEvent | DoneEvent | ErrorEvent
+export type ThinkingEvent    = { type: 'thinking';     step: string; detail: string }
+export type ThoughtTokenEvent = { type: 'thought_token'; content: string }
+export type TokenEvent       = { type: 'token';         token: string }
+export type DoneEvent        = { type: 'done';          answer: string; grounded: boolean; sources: SourceRef[]; status?: string; content?: string; filename?: string; chunk_count?: number; storage_path?: string }
+export type ErrorEvent       = { type: 'error';         detail: string }
+export type SSEEvent = ThinkingEvent | ThoughtTokenEvent | TokenEvent | DoneEvent | ErrorEvent
 
 // ─── Agent ───────────────────────────────────────────────────────────────────
 
