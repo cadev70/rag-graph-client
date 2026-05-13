@@ -1,0 +1,103 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+/* ── Cobalt Blue palette (replaces all Tailwind default colors) ───────────── */
+@theme {
+  --color-*: initial;
+
+  --color-white: oklch(1 0 0);
+  --color-black: oklch(0 0 0);
+
+  --color-cobalt-50:  oklch(0.9513 0.0234 256.10);
+  --color-cobalt-100: oklch(0.9037 0.0470 257.26);
+  --color-cobalt-200: oklch(0.8093 0.0966 257.29);
+  --color-cobalt-300: oklch(0.7212 0.1463 256.92);
+  --color-cobalt-400: oklch(0.6393 0.1947 257.88);
+  --color-cobalt-500: oklch(0.5710 0.2362 260.26);
+  --color-cobalt-600: oklch(0.4862 0.1976 259.93);
+  --color-cobalt-700: oklch(0.3975 0.1569 259.37);
+  --color-cobalt-800: oklch(0.3013 0.1147 258.62);
+  --color-cobalt-900: oklch(0.1995 0.0666 255.41);
+  --color-cobalt-950: oklch(0.1679 0.0508 252.37);
+}
+
+/* ── Semantic tokens — inline so utilities resolve the live CSS var ───────── */
+@theme inline {
+  --color-background:             var(--background);
+  --color-foreground:             var(--foreground);
+  --color-card:                   var(--card);
+  --color-card-foreground:        var(--card-foreground);
+  --color-popover:                var(--popover);
+  --color-popover-foreground:     var(--popover-foreground);
+  --color-primary:                var(--primary);
+  --color-primary-foreground:     var(--primary-foreground);
+  --color-secondary:              var(--secondary);
+  --color-secondary-foreground:   var(--secondary-foreground);
+  --color-muted:                  var(--muted);
+  --color-muted-foreground:       var(--muted-foreground);
+  --color-accent:                 var(--accent);
+  --color-accent-foreground:      var(--accent-foreground);
+  --color-destructive:            var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border:                 var(--border);
+  --color-input:                  var(--input);
+  --color-ring:                   var(--ring);
+}
+
+/* ── Theme values ─────────────────────────────────────────────────────────── */
+@layer base {
+  :root {
+    --background:             oklch(1 0 0);
+    --foreground:             var(--color-cobalt-950);
+    --card:                   oklch(1 0 0);
+    --card-foreground:        var(--color-cobalt-950);
+    --popover:                oklch(1 0 0);
+    --popover-foreground:     var(--color-cobalt-950);
+    --primary:                var(--color-cobalt-500);
+    --primary-foreground:     oklch(1 0 0);
+    --secondary:              var(--color-cobalt-50);
+    --secondary-foreground:   var(--color-cobalt-700);
+    --muted:                  var(--color-cobalt-50);
+    --muted-foreground:       oklch(0.5242 0.0962 257.26);
+    --accent:                 var(--color-cobalt-100);
+    --accent-foreground:      var(--color-cobalt-800);
+    --destructive:            oklch(0.6368 0.2078 25.33);
+    --destructive-foreground: oklch(1 0 0);
+    --border:                 var(--color-cobalt-100);
+    --input:                  var(--color-cobalt-100);
+    --ring:                   var(--color-cobalt-500);
+    --radius:                 0.5rem;
+  }
+
+  .dark {
+    --background:             var(--color-cobalt-950);
+    --foreground:             var(--color-cobalt-50);
+    --card:                   var(--color-cobalt-900);
+    --card-foreground:        var(--color-cobalt-50);
+    --popover:                var(--color-cobalt-900);
+    --popover-foreground:     var(--color-cobalt-50);
+    --primary:                var(--color-cobalt-500);
+    --primary-foreground:     oklch(1 0 0);
+    --secondary:              var(--color-cobalt-800);
+    --secondary-foreground:   var(--color-cobalt-100);
+    --muted:                  var(--color-cobalt-800);
+    --muted-foreground:       var(--color-cobalt-400);
+    --accent:                 var(--color-cobalt-800);
+    --accent-foreground:      var(--color-cobalt-100);
+    --destructive:            oklch(0.3958 0.1331 25.72);
+    --destructive-foreground: oklch(1 0 0);
+    --border:                 var(--color-cobalt-800);
+    --input:                  var(--color-cobalt-800);
+    --ring:                   var(--color-cobalt-400);
+  }
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+}
